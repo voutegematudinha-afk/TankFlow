@@ -5,12 +5,15 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using PdfSharp.Pdf.IO;
 using TankFlow.Infrastructure.Persistence;
+using TankFlow.API.Services;
+using TankFlow.API.Endpoints;
 using Xunit;
 
 namespace TankFlow.IntegrationTests;
@@ -85,6 +88,43 @@ public sealed class TankFlowTests : IDisposable
         await Post("/api/inspections", new { productionOrderId = id, operationId = operation, inspectionType = "Visual", passed = true, inspectorId = "TESTE" });
         order = await GetJson($"/api/production-orders/{id}");
         Assert.Equal("Completed", order.GetProperty("operations").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == operation).GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InspectionDoesNotPersistWhenOperationIsNotWaiting(bool passed)
+    {
+        await Login();
+        var id = await CreateOrder();
+        await Post($"/api/production-orders/{id}/release");
+        var before = await GetJson($"/api/production-orders/{id}");
+        var operation = before.GetProperty("operations").EnumerateArray().Single(x => x.GetProperty("sequence").GetString() == "20").GetProperty("id").GetGuid();
+        var response = await _client.PostAsJsonAsync("/api/inspections", new
+        {
+            productionOrderId = id, operationId = operation, inspectionType = "Visual",
+            passed, inspectorId = "TESTE", failureDescription = passed ? null : "Falha"
+        });
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Empty((await GetJson($"/api/production-orders/{id}/inspections")).EnumerateArray());
+        var after = await GetJson($"/api/production-orders/{id}");
+        Assert.Equal(before.GetProperty("status").GetString(), after.GetProperty("status").GetString());
+        Assert.Equal(before.GetProperty("operations").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == operation).GetProperty("status").GetString(),
+            after.GetProperty("operations").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == operation).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task ConsecutiveInspectionsHaveDifferentNumbers()
+    {
+        await Login();
+        var id = await CreateOrder();
+        for (var i = 0; i < 2; i++)
+            await Post("/api/inspections", new { productionOrderId = id, inspectionType = "Visual", passed = true, inspectorId = "TESTE" });
+        var inspections = await GetJson($"/api/production-orders/{id}/inspections");
+        var numbers = inspections.EnumerateArray().Select(x => x.GetProperty("inspectionNumber").GetString()).ToArray();
+        Assert.Equal(2, numbers.Length);
+        Assert.NotEqual(numbers[0], numbers[1]);
+        Assert.All(numbers, number => { Assert.StartsWith("INSP-", number); Assert.True(number!.Length <= 50); });
     }
 
     [Fact]
@@ -163,6 +203,252 @@ public sealed class TankFlowTests : IDisposable
         invalid.Add(new ByteArrayContent("não é um banco"u8.ToArray()), "backup", "invalid.db");
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsync("/api/backup/restore", invalid)).StatusCode);
         Assert.Equal(id, (await GetJson($"/api/production-orders/{id}")).GetProperty("id").GetGuid());
+
+        using var malicious = new MemoryStream();
+        using (var source = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read))
+        using (var zip = new ZipArchive(malicious, ZipArchiveMode.Create, true))
+        {
+            using var sourceDb = source.GetEntry("database/tankflow.db")!.Open();
+            using var targetDb = zip.CreateEntry("database/tankflow.db").Open();
+            sourceDb.CopyTo(targetDb);
+        }
+        using (var zip = new ZipArchive(malicious, ZipArchiveMode.Update, true))
+        using (var entry = zip.CreateEntry("uploads/../fora.txt").Open()) entry.WriteByte(1);
+        using var invalidZip = new MultipartFormDataContent();
+        invalidZip.Add(new ByteArrayContent(malicious.ToArray()), "backup", "invalid.zip");
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsync("/api/backup/restore", invalidZip)).StatusCode);
+        Assert.Equal(id, (await GetJson($"/api/production-orders/{id}")).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task InterruptedRestoreIsRolledBackOnStartup()
+    {
+        await Login();
+        var id = await CreateOrder();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent("anexo original"u8.ToArray()), "file", "documento.txt");
+        (await _client.PostAsync($"/api/attachments/databook-docs/{id}/indice", form)).EnsureSuccessStatusCode();
+        using var backupResponse = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        backupResponse.EnsureSuccessStatusCode();
+        var bytes = await backupResponse.Content.ReadAsByteArrayAsync();
+        var folder = _app.Folder;
+        var backups = Path.Combine(folder, "backups");
+        var snapshot = $"TankFlow_pre_restore_20261130000000_{Guid.NewGuid():N}.zip";
+        await File.WriteAllBytesAsync(Path.Combine(backups, snapshot), bytes);
+
+        // Simula interrupção após parte do banco e dos anexos ter sido alterada.
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/production-orders/{id}")).StatusCode);
+        var newId = await CreateOrder();
+        var journal = Path.Combine(backups, "TankFlow_restore_pending.txt");
+        await File.WriteAllTextAsync(journal, JsonSerializer.Serialize(new
+        {
+            Snapshot = snapshot, DatabasePath = Path.Combine(folder, "test.db"), UploadsPath = Path.Combine(folder, "wwwroot", "uploads")
+        }));
+        _client.Dispose();
+        _app.KeepFiles = true;
+        _app.Dispose();
+
+        using var restarted = new TestApp(folder);
+        using var client = restarted.CreateClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "teste", password = TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Add("X-TankFlow-Session", session.GetProperty("token").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/production-orders/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/production-orders/{newId}")).StatusCode);
+        var attachments = await client.GetFromJsonAsync<JsonElement>($"/api/attachments/databook-docs/{id}");
+        var file = attachments.EnumerateArray().Single();
+        Assert.Equal("anexo original", await (await client.GetAsync(file.GetProperty("url").GetString())).Content.ReadAsStringAsync());
+        Assert.False(File.Exists(journal));
+    }
+
+    [Theory]
+    [InlineData("database")]
+    [InlineData("uploads")]
+    public async Task RestoreFailureAfterChangesRollsBackDatabaseAndFiles(string failAt)
+    {
+        await Login();
+        var archivedId = await CreateOrder();
+        using var oldForm = new MultipartFormDataContent();
+        oldForm.Add(new ByteArrayContent("anexo antigo"u8.ToArray()), "file", "antigo.txt");
+        (await _client.PostAsync($"/api/attachments/databook-docs/{archivedId}/indice", oldForm)).EnsureSuccessStatusCode();
+        using var backupResponse = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        backupResponse.EnsureSuccessStatusCode();
+        var bytes = await backupResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/production-orders/{archivedId}")).StatusCode);
+        var currentId = await CreateOrder();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent("anexo atual"u8.ToArray()), "file", "arquivo.txt");
+        (await _client.PostAsync($"/api/attachments/databook-docs/{currentId}/indice", form)).EnsureSuccessStatusCode();
+
+        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        var backupDb = Path.Combine(_app.Folder, "source.db");
+        archive.GetEntry("database/tankflow.db")!.ExtractToFile(backupDb);
+        var entries = archive.Entries.Where(e => e.FullName.StartsWith("uploads/") && !string.IsNullOrEmpty(e.Name)).ToArray();
+        var archivedFile = Path.Combine(_app.Folder, "wwwroot", "uploads", entries.Single().Name);
+        var gate = new RestoreGate();
+        await Assert.ThrowsAsync<IOException>(() => RestoreService.RestoreAsync(backupDb, entries,
+            Path.Combine(_app.Folder, "test.db"), Path.Combine(_app.Folder, "wwwroot", "uploads"),
+            Path.Combine(_app.Folder, "backups"), gate, phase => phase == failAt ? throw new IOException("Falha simulada") : Task.CompletedTask));
+        Assert.False(gate.Unavailable);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/production-orders/{archivedId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/production-orders/{currentId}")).StatusCode);
+        var attachments = await GetJson($"/api/attachments/databook-docs/{currentId}");
+        Assert.Equal("anexo atual", await (await _client.GetAsync(attachments.EnumerateArray().Single().GetProperty("url").GetString())).Content.ReadAsStringAsync());
+        Assert.False(File.Exists(archivedFile));
+        Assert.False(File.Exists(Path.Combine(_app.Folder, "backups", "TankFlow_restore_pending.txt")));
+    }
+
+    [Fact]
+    public async Task RestoreGateWaitsForReadersAndBlocksNewReaders()
+    {
+        var gate = new RestoreGate();
+        using var first = await gate.EnterReadAsync(CancellationToken.None);
+        var writer = gate.EnterWriteAsync(CancellationToken.None);
+        Assert.False(writer.IsCompleted);
+        var second = gate.EnterReadAsync(CancellationToken.None);
+        Assert.False(second.IsCompleted);
+        first.Dispose();
+        using (await writer.WaitAsync(TimeSpan.FromSeconds(3))) Assert.False(second.IsCompleted);
+        using (await second.WaitAsync(TimeSpan.FromSeconds(3))) { }
+    }
+
+    [Fact]
+    public async Task BackupWaitsForInFlightApiOperations()
+    {
+        await Login();
+        var gate = _app.Services.GetRequiredService<RestoreGate>();
+        using var read = await gate.EnterReadAsync(CancellationToken.None);
+        var backup = _client.PostAsJsonAsync("/api/backup/create", new { });
+        await Task.Delay(100);
+        Assert.False(backup.IsCompleted);
+        read.Dispose();
+        using var result = await backup.WaitAsync(TimeSpan.FromSeconds(10));
+        result.EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task SwaggerRemainsAvailableInDevelopment()
+    {
+        using var app = new TestApp(development: true);
+        using var client = app.CreateClient();
+        var response = await client.GetAsync("/swagger/v1/swagger.json");
+        response.EnsureSuccessStatusCode();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(json.GetProperty("paths").TryGetProperty("/api/production-orders", out _));
+    }
+
+    [Fact]
+    public async Task SchemaUpgradesPreserveLegacyDataAndRollBackOnFailure()
+    {
+        Directory.CreateDirectory(_app.Folder);
+        var path = Path.Combine(_app.Folder, "legacy.db");
+        async Task<object?> Scalar(string sql)
+        {
+            await using var connection = new SqliteConnection($"Data Source={path}");
+            await connection.OpenAsync();
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = sql;
+            return await cmd.ExecuteScalarAsync();
+        }
+        await using (var connection = new SqliteConnection($"Data Source={path}"))
+        {
+            await connection.OpenAsync();
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = "CREATE TABLE legacy (id INTEGER PRIMARY KEY, value TEXT); INSERT INTO legacy(value) VALUES ('histórico');";
+            await cmd.ExecuteNonQueryAsync();
+        }
+        await SqliteSchemaUpgrader.ApplyAsync(path);
+        var first = new SqliteSchemaUpgrader.Migration(1, "ALTER TABLE legacy ADD COLUMN extra TEXT DEFAULT 'preservado'");
+        var invalid = new SqliteSchemaUpgrader.Migration(2, "ALTER TABLE tabela_inexistente ADD COLUMN extra TEXT");
+        await Assert.ThrowsAsync<SqliteException>(() => SqliteSchemaUpgrader.ApplyAsync(path, [first, invalid]));
+        Assert.Equal(1L, await Scalar("SELECT COUNT(*) FROM TankFlowSchemaHistory"));
+        Assert.Equal(0L, await Scalar("SELECT COUNT(*) FROM pragma_table_info('legacy') WHERE name='extra'"));
+        await SqliteSchemaUpgrader.ApplyAsync(path, [first]);
+        await SqliteSchemaUpgrader.ApplyAsync(path, [first]);
+        Assert.Equal("histórico", await Scalar("SELECT value FROM legacy"));
+        Assert.Equal("preservado", await Scalar("SELECT extra FROM legacy"));
+        Assert.Equal(2L, await Scalar("SELECT COUNT(*) FROM TankFlowSchemaHistory"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => SqliteSchemaUpgrader.ApplyAsync(path));
+        Assert.Equal("histórico", await Scalar("SELECT value FROM legacy"));
+    }
+
+    [Fact]
+    public async Task BackupPathMatchesSqliteForRelativeDatabasePaths()
+    {
+        using var client = _app.CreateClient();
+        var name = "tankflow-path-" + Guid.NewGuid().ToString("N") + ".db";
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Database:Sqlite"] = $"Data Source={name}" }).Build();
+        var env = _app.Services.GetRequiredService<IWebHostEnvironment>();
+        var path = TankFlowBackupEndpoints.DatabasePath(env, config);
+        try
+        {
+            await using var connection = new SqliteConnection($"Data Source={name};Pooling=False");
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "SELECT file FROM pragma_database_list WHERE name='main'";
+            Assert.Equal((string?)await command.ExecuteScalarAsync(), path);
+            Assert.NotEqual(Path.Combine(env.ContentRootPath, name), path);
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task RestoreOfUnknownNewerSchemaRollsBackToCurrentDatabase()
+    {
+        await Login();
+        var archivedId = await CreateOrder();
+        using var backupResponse = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        backupResponse.EnsureSuccessStatusCode();
+        using var source = new ZipArchive(new MemoryStream(await backupResponse.Content.ReadAsByteArrayAsync()), ZipArchiveMode.Read);
+        var dbPath = Path.Combine(_app.Folder, "newer.db");
+        source.GetEntry("database/tankflow.db")!.ExtractToFile(dbPath);
+        await using (var db = new SqliteConnection($"Data Source={dbPath};Pooling=False"))
+        {
+            await db.OpenAsync();
+            await using var cmd = db.CreateCommand();
+            cmd.CommandText = "INSERT INTO TankFlowSchemaHistory(Version, AppliedAt) VALUES(999, CURRENT_TIMESTAMP)";
+            await cmd.ExecuteNonQueryAsync();
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/production-orders/{archivedId}")).StatusCode);
+        var currentId = await CreateOrder();
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(await File.ReadAllBytesAsync(dbPath)), "backup", "newer.db");
+        Assert.Equal(HttpStatusCode.InternalServerError, (await _client.PostAsync("/api/backup/restore", form)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/production-orders/{archivedId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/production-orders/{currentId}")).StatusCode);
+        Assert.False(File.Exists(Path.Combine(_app.Folder, "backups", "TankFlow_restore_pending.txt")));
+    }
+
+    [Fact]
+    public async Task OldBackupWithoutSchemaHistoryRestoresLegacyTables()
+    {
+        await Login();
+        var oldId = await CreateOrder();
+        var path = Path.Combine(_app.Folder, "test.db");
+        await using (var db = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            await db.OpenAsync();
+            await using var cmd = db.CreateCommand();
+            cmd.CommandText = "DROP TABLE TankFlowSchemaHistory; CREATE TABLE NonConformances (Id TEXT PRIMARY KEY, Description TEXT); INSERT INTO NonConformances VALUES ('legado', 'histórico sintético');";
+            await cmd.ExecuteNonQueryAsync();
+        }
+        using var backup = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        backup.EnsureSuccessStatusCode();
+        var laterId = await CreateOrder();
+        using var restore = new MultipartFormDataContent();
+        restore.Add(new ByteArrayContent(await backup.Content.ReadAsByteArrayAsync()), "backup", "legacy.zip");
+        var result = await _client.PostAsync("/api/backup/restore", restore);
+        Assert.True(result.IsSuccessStatusCode, await result.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/production-orders/{oldId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/production-orders/{laterId}")).StatusCode);
+        await using var check = new SqliteConnection($"Data Source={path};Pooling=False");
+        await check.OpenAsync();
+        await using var query = check.CreateCommand();
+        query.CommandText = "SELECT Description FROM NonConformances WHERE Id='legado'";
+        Assert.Equal("histórico sintético", await query.ExecuteScalarAsync());
+        query.CommandText = "SELECT COUNT(*) FROM TankFlowSchemaHistory WHERE Version=0";
+        Assert.Equal(1L, await query.ExecuteScalarAsync());
     }
 
     public void Dispose() { _client.Dispose(); _app.Dispose(); }
@@ -170,7 +456,15 @@ public sealed class TankFlowTests : IDisposable
     private sealed class TestApp : WebApplicationFactory<Program>
     {
         public const string Password = "senha-sintetica-para-testes";
-        private readonly string _folder = Path.Combine(Path.GetTempPath(), "tankflow-test-" + Guid.NewGuid().ToString("N"));
+        private readonly string _folder;
+        private readonly bool _development;
+        public string Folder => _folder;
+        public bool KeepFiles { get; set; }
+        public TestApp(string? folder = null, bool development = false)
+        {
+            _folder = folder ?? Path.Combine(Path.GetTempPath(), "tankflow-test-" + Guid.NewGuid().ToString("N"));
+            _development = development;
+        }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -178,7 +472,7 @@ public sealed class TankFlowTests : IDisposable
             var salt = RandomNumberGenerator.GetBytes(16);
             var hash = Rfc2898DeriveBytes.Pbkdf2(Password, salt, 210000, HashAlgorithmName.SHA256, 32);
             var encodedPassword = $"pbkdf2$210000${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
-            builder.UseContentRoot(_folder).UseWebRoot(Path.Combine(_folder, "wwwroot")).UseEnvironment("Production");
+            builder.UseContentRoot(_folder).UseWebRoot(Path.Combine(_folder, "wwwroot")).UseEnvironment(_development ? "Development" : "Production");
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "Sqlite", ["Database:Sqlite"] = $"Data Source={Path.Combine(_folder, "test.db")}",
@@ -196,7 +490,7 @@ public sealed class TankFlowTests : IDisposable
         protected override void Dispose(bool disposing)
         {
             base.Dispose(disposing);
-            if (Directory.Exists(_folder)) Directory.Delete(_folder, true);
+            if (!KeepFiles && Directory.Exists(_folder)) Directory.Delete(_folder, true);
         }
     }
 }

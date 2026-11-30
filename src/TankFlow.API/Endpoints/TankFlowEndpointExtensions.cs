@@ -561,8 +561,12 @@ app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m
     if (!await db.ProductionOrders.AnyAsync(o => o.Id == cmd.ProductionOrderId)) return (IResult)Results.BadRequest(new { message = "OP informada não existe." });
     if (cmd.OperationId.HasValue) { var orderForInspection = await db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == cmd.ProductionOrderId); if (orderForInspection is null || !orderForInspection.Operations.Any(o => o.Id == cmd.OperationId.Value)) return (IResult)Results.BadRequest(new { message = "Operação não pertence à OP informada." }); }
     if (!cmd.Passed && string.IsNullOrWhiteSpace(cmd.FailureDescription)) return (IResult)Results.BadRequest(new { message = "Descreva a falha da inspeção." });
-    var id = await m.Send(cmd);
-    return (IResult)Results.Created($"/api/inspections/{id}", new { Id = id, Message = "Inspeção registrada. Integração PCP disparada." });
+    try
+    {
+        var id = await m.Send(cmd);
+        return (IResult)Results.Created($"/api/inspections/{id}", new { Id = id, Message = "Inspeção registrada. Integração PCP disparada." });
+    }
+    catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
 });
 
 // ==================== DATA BOOK ====================
