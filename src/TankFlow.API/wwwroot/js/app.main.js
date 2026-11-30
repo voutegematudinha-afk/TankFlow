@@ -240,9 +240,9 @@ document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click
   if(view==='opimage')opBoardRefreshTimer=setInterval(loadOpImageBoard,30000);
 }));
 function toast(msg, ok = true) { const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${ok?'ok':'err'}`;setTimeout(()=>t.classList.add('hidden'),3500); }
-async function api(path,options={}) {
+async function api(path,options={}, responseType='json') {
 const mth=String((options&&options.method)||'GET').toUpperCase();if(!clientRoleCanWrite(path,mth)){toast('Seu perfil não possui permissão para esta alteração.',false);throw new Error('Permissão insuficiente');}
- const session=getSession()||{};const headers={'Content-Type':'application/json',...(options.headers||{})};if(session.token)headers['X-TankFlow-Session']=session.token;const res=await fetch(`${API}${path}`,{...options,headers});if(res.status===401&&path!=='/api/auth/login'){clearSession();document.getElementById('loginGate')?.classList.remove('hidden');}if(!res.ok){const raw=await res.text();let msg=raw||res.statusText;try{const j=JSON.parse(raw);msg=j.message||j.Message||j.title||raw;}catch{}throw new Error(`${res.status}: ${msg}`);}if(res.status===204)return null;return res.json(); }
+ const session=getSession()||{};const headers={'Content-Type':'application/json',...(options.headers||{})};if(session.token)headers['X-TankFlow-Session']=session.token;const res=await fetch(`${API}${path}`,{...options,headers});if(res.status===401&&path!=='/api/auth/login'){clearSession();document.getElementById('loginGate')?.classList.remove('hidden');}if(!res.ok){const raw=await res.text();let msg=raw||res.statusText;try{const j=JSON.parse(raw);msg=j.message||j.Message||j.title||raw;}catch{}throw new Error(`${res.status}: ${msg}`);}if(responseType==='raw')return res;if(res.status===204)return null;return res.json(); }
 function badge(status){return `<span class="badge ${status}">${status}</span>`;}
 function datePt(date){return date?new Date(String(date).length===10?date+'T00:00:00':date).toLocaleDateString('pt-BR'):'—';}
 function isNotStarted(o){const today=new Date(new Date().toDateString());const start=o.dateStart?new Date(o.dateStart+'T00:00:00'):null;return !!(start&&!Number.isNaN(start.getTime())&&start>today);}
@@ -751,7 +751,38 @@ function openManageDataBookTemplates(orderId){const tpls=listDataBookTemplates()
 function editDataBookTemplate(name,orderId){const tpls=listDataBookTemplates();const keys=name&&tpls[name]?tpls[name]:dataBookDocCategories.map(c=>c.key);const checks=dataBookDocCategories.map(c=>`<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" class="db-cat-check" value="${c.key}" ${keys.includes(c.key)?'checked':''}> ${c.label}</label>`).join('');document.getElementById('modalContent').innerHTML=`<h2>${name?'Editar modelo':'Novo modelo'}</h2><div class="form-group"><label>Nome do modelo</label><input id="dbTplName" value="${name||''}" placeholder="Ex.: Sem LP e Hidro" /></div><div style="max-height:45vh;overflow:auto;margin:12px 0">${checks}</div><div class="form-actions"><button class="btn" onclick="openManageDataBookTemplates('${orderId||''}')">Voltar</button><button class="btn primary" onclick="saveEditedDataBookTemplate('${name||''}','${orderId||''}')">${name?'Salvar alterações':'Criar modelo'}</button></div>`;}
 function saveEditedDataBookTemplate(originalName,orderId){const name=(document.getElementById('dbTplName')?.value||'').trim();if(!name){toast('Informe o nome do modelo',false);return;}const keys=[...document.querySelectorAll('.db-cat-check:checked')].map(el=>el.value);if(!keys.length){toast('Marque ao menos uma pasta',false);return;}if(originalName&&originalName!==name){deleteDataBookTemplate(originalName);}saveDataBookTemplate(name,keys);toast(originalName?'Modelo atualizado':'Modelo criado');openManageDataBookTemplates(orderId);}
 async function removeDataBookTemplate(name,orderId){if(!(await modalConfirm('Excluir o modelo "'+name+'"? OPs que já usam este modelo mantêm a seleção de pastas atual.','Excluir modelo')))return;deleteDataBookTemplate(name);toast('Modelo excluído');openManageDataBookTemplates(orderId);}
-async function downloadDataBookZip(orderId){const model=await getOrderDataBookModel(orderId);let url=`/api/databook-documents/${orderId}/zip`;if(model.name!=='padrao'&&model.keys&&model.keys.length){const ordered=dataBookDocCategories.map(c=>c.key).filter(k=>model.keys.includes(k));url+=`?categories=${encodeURIComponent(ordered.join(','))}`;}const a=document.createElement('a');a.href=url;a.download='';document.body.appendChild(a);a.click();a.remove();toast('Gerando Data Book...');logAudit('databook_gerado',orderId,model.name||'padrao');}
+async function downloadDataBookZip(orderId){
+  try{
+    const model=await getOrderDataBookModel(orderId);
+    let path=`/api/databook-documents/${encodeURIComponent(orderId)}/zip`;
+    if(model.name!=='padrao'&&model.keys?.length){
+      const ordered=dataBookDocCategories.map(c=>c.key).filter(k=>model.keys.includes(k));
+      path+=`?categories=${encodeURIComponent(ordered.join(','))}`;
+    }
+    const response=await api(path,{},'raw');
+    if(response.headers.get('content-type')?.split(';')[0]!=='application/zip'){
+      throw new Error('O servidor não retornou um arquivo ZIP.');
+    }
+    const disposition=response.headers.get('content-disposition')||'';
+    let filename=/\bfilename="?([^";]+)"?/i.exec(disposition)?.[1]||'DataBook.zip';
+    const encoded=/\bfilename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    if(encoded){
+      try{ filename=decodeURIComponent(encoded); }catch{ /* Mantém o nome alternativo. */ }
+    }
+    const url=URL.createObjectURL(await response.blob());
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast('Download do Data Book iniciado.');
+    if(!isReadonly()) logAudit('databook_gerado',orderId,model.name||'padrao');
+  }catch(e){
+    toast(e.message||'Não foi possível baixar o Data Book.',false);
+  }
+}
 
 async function renderLinkedDataBookFiles(orderId,category,targetId){const target=document.getElementById(targetId);if(!target)return;try{let files=[],title='Arquivos já cadastrados';if(category==='certificados-materiais'){const materials=await api('/api/custom-records/order-material?parentId='+encodeURIComponent(orderId));for(const m of materials){const a=await api(`/api/attachments/material/${encodeURIComponent(m.id)}?category=certificado`);files.push(...a.map(f=>({...f,sourceLabel:m.materialName||m.description||'Material'})));}title='Certificados anexados aos materiais';}else if(category==='eps-rqs-cqs-soldador'){const welders=await api('/api/custom-records/order-welder?parentId='+encodeURIComponent(orderId));for(const w of welders){const a=await api(`/api/attachments/order-welder/${encodeURIComponent(w.id)}`);files.push(...a.filter(f=>['EPS','RQPS','CQS'].includes(String(f.category).toUpperCase())).map(f=>({...f,sourceLabel:w.welderName||w.welderCode||'Soldador'})));}title='EPS / RQPS / CQS já anexados aos soldadores';}else if(category==='relatorio-lp'){const reports=await api('/api/lp-reports');for(const r of reports.filter(x=>x.parentId===orderId)){const a=await api(`/api/attachments/lp-report/${encodeURIComponent(r.id)}`);files.push(...a.map(f=>({...f,sourceLabel:r.reportNumber||'Relatório LP'})));}title='Arquivos e imagens anexados aos relatórios de LP';}if(files.length){target.innerHTML=`<section class="panel"><h4>${title} (automático)</h4>${files.map(f=>`<div class="list-item"><a class="file-link" href="${f.url}" target="_blank" rel="noopener" onclick="event.preventDefault();previewAttachment('${f.url}','${(f.fileName||'').replace(/\\/g,'\\\\').replace(/'/g,'\\\'')}','${f.contentType||''}')">${f.fileName}</a><span>${f.sourceLabel||''}</span><button class="btn sm danger" onclick="deleteLinkedDataBookAttachment('${f.id}','${orderId}','${category}','${targetId}')">Excluir anexo</button></div>`).join('')}</section>`;}else target.innerHTML='';}catch(e){target.innerHTML='<small class="muted">Não foi possível carregar os arquivos vinculados automaticamente.</small>';console.warn('Erro ao listar anexos vinculados do Data Book',e);}}
 function uploadDataBookDoc(orderId,category){const input=document.createElement('input');input.type='file';input.multiple=true;input.accept='.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png';input.onchange=async()=>{if(!input.files?.length)return;try{for(const f of input.files)await uploadFile('databook-docs',orderId,category,f);toast('Documento(s) anexado(s)');logAudit('documento_anexado',orderId,category||'');loadDataBookDocuments();loadDataBooks();refreshCurrentView();}catch(e){toast(e.message,false);}};input.click();}
