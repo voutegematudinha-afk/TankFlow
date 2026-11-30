@@ -23,7 +23,8 @@ internal sealed class MainWindow : Form
     public MainWindow(Uri? server)
     {
         _server = server;
-        Text = server is null ? "TankFlow" : $"TankFlow — {server.Host}";
+        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        Text = server is null ? $"TankFlow {version}" : $"TankFlow {version} — {server.Host}";
         Icon = Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 550);
@@ -71,11 +72,12 @@ internal sealed class MainWindow : Form
             var web = _view.CoreWebView2;
             web.Settings.AreHostObjectsAllowed = false;
             web.Settings.IsWebMessageEnabled = false;
-            web.NavigationStarting += (_, e) => e.Cancel = !IsSameApp(e.Uri, address);
+            web.NavigationStarting += (_, e) => e.Cancel = !IsAppContent(e.Uri, address);
             web.NewWindowRequested += (_, e) => e.Handled =
-                !IsSameApp(e.Uri, address) &&
-                !(e.Uri.StartsWith("blob:", StringComparison.Ordinal) && IsSameApp(e.Uri[5..], address)) &&
+                !IsAppContent(e.Uri, address) &&
                 !string.Equals(e.Uri, "about:blank", StringComparison.Ordinal);
+            var ui = SynchronizationContext.Current!;
+            web.DownloadStarting += (_, e) => ChooseDownloadDestination(e, ui);
             web.NavigationCompleted += (_, e) =>
             {
                 if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled && !_closing)
@@ -108,6 +110,60 @@ internal sealed class MainWindow : Form
     private static bool IsSameApp(string target, Uri address) =>
         Uri.TryCreate(target, UriKind.Absolute, out var uri) && uri.UserInfo.Length == 0 &&
         uri.Scheme == address.Scheme && uri.IdnHost == address.IdnHost && uri.Port == address.Port;
+
+    // Authenticated exports are downloaded via an object URL owned by this app.
+    private static bool IsAppContent(string target, Uri address) =>
+        IsSameApp(target, address) ||
+        (target.StartsWith("blob:", StringComparison.Ordinal) && IsSameApp(target[5..], address));
+
+    private void ChooseDownloadDestination(CoreWebView2DownloadStartingEventArgs args, SynchronizationContext ui)
+    {
+        var deferral = args.GetDeferral();
+        // A modal dialog must run outside the WebView2 event callback.
+        ui.Post(_ =>
+        {
+            using (deferral)
+            {
+                args.Handled = true;
+                if (_closing || IsDisposed)
+                {
+                    args.Cancel = true;
+                    return;
+                }
+
+                using var dialog = new SaveFileDialog
+                {
+                    Title = "Salvar arquivo do TankFlow",
+                    FileName = Path.GetFileName(args.ResultFilePath),
+                    OverwritePrompt = true,
+                    CheckPathExists = true
+                };
+                if (dialog.ShowDialog(this) != DialogResult.OK || _closing)
+                {
+                    args.Cancel = true;
+                    return;
+                }
+
+                args.ResultFilePath = dialog.FileName;
+                var download = args.DownloadOperation;
+                EventHandler<object>? stateChanged = null;
+                stateChanged = (_, _) =>
+                {
+                    if (download.State == CoreWebView2DownloadState.InProgress) return;
+                    download.StateChanged -= stateChanged;
+                    if (download.State != CoreWebView2DownloadState.Interrupted || _closing) return;
+                    var reason = download.InterruptReason;
+                    ui.Post(_ =>
+                    {
+                        if (!_closing && !IsDisposed)
+                            MessageBox.Show(this, $"O download foi interrompido ({reason}). Tente salvar em outra pasta, como Documentos.",
+                                "TankFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }, null);
+                };
+                download.StateChanged += stateChanged;
+            }
+        }, null);
+    }
 
     private async void CloseAsync(object? sender, FormClosingEventArgs e)
     {
