@@ -127,10 +127,7 @@ public sealed class DailyBackupService : BackgroundService
             }
         }
 
-        var uploads = Path.Combine(
-            _env.WebRootPath ??
-            Path.Combine(_env.ContentRootPath, "wwwroot"),
-            "uploads");
+        var uploads = TankFlowStorage.UploadsPath(_env, _config);
 
         token.ThrowIfCancellationRequested();
 

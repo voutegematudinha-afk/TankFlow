@@ -19,6 +19,11 @@
     <InternalsVisibleTo Include="TankFlow.IntegrationTests" />
   </ItemGroup>
 
+  <ItemGroup Condition="'$(TankFlowDesktopPackage)' == 'true'">
+    <Content Update="appsettings*.json;wwwroot/uploads/**"
+             CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\TankFlow.Application\TankFlow.Application.csproj" />
     <ProjectReference Include="..\TankFlow.Infrastructure\TankFlow.Infrastructure.csproj" />

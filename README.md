@@ -35,7 +35,17 @@ O projeto utiliza .NET 10. Execute os testes de integração antes de distribuir
 
 ---
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8e6c20ee34703df53e8f8b990c8de736fcbd9d32d2b361580679d22b66733138 -->
+
+## TankFlow para Windows
+
+Veja o [guia de instalação, importação de backup e acesso a um servidor central](packaging/windows/Windows.md).
+
 ## Como rodar
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```bash
 cd src/TankFlow.API

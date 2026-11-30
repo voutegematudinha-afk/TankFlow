@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>TankFlow</AssemblyName>
+    <ApplicationIcon>TankFlow.ico</ApplicationIcon>
+    <Version>0.3.5</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../TankFlow.API/TankFlow.API.csproj" AdditionalProperties="TankFlowDesktopPackage=true" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <Content Include="../TankFlow.API/wwwroot/**/*"
+             Exclude="../TankFlow.API/wwwroot/uploads/**;../TankFlow.API/wwwroot/**/*.md;../TankFlow.API/wwwroot/**/*.tmp"
+             LinkBase="wwwroot" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../TankFlow.API/Fonts/LICENSE-DejaVu.txt" Link="licenses/DejaVu.txt"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- WebView2 injects the WPF assembly even for WinForms projects. -->
+  <Target Name="RemoveWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

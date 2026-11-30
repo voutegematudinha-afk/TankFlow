@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MediatR;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using TankFlow.Application.Common.Interfaces;
 using TankFlow.Application.DataBook;
@@ -101,7 +102,8 @@ public static class TankFlowEndpointExtensions
 
     public static void MapTankFlowEndpoints(
         this WebApplication app,
-        ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> tankFlowSessions)
+        ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> tankFlowSessions,
+        IDataProtector dataBookProtector)
     {
 app.MapPost("/api/auth/login", async (HttpRequest request, IConfiguration config, IHostEnvironment env) =>
 {
@@ -139,6 +141,7 @@ app.MapPost("/api/auth/login", async (HttpRequest request, IConfiguration config
     }
     var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     tankFlowSessions[token] = (match.Username, match.Role, DateTime.UtcNow.AddHours(8));
+    DataBookDownloadSession.Issue(request.HttpContext, dataBookProtector, token);
     return Results.Ok(new { user = match.Username, role = match.Role, token });
 });
 
@@ -365,7 +368,7 @@ app.MapGet("/api/attachments/file/{storedName}", async (string storedName, HttpC
     string? original = null; string? contentType = null;
     using (var cmd = conn.CreateCommand()) { cmd.CommandText = "SELECT FileName,ContentType FROM TankFlowAttachments WHERE StoredName=$name"; DbAdd(cmd,"$name",storedName); using var rd = await cmd.ExecuteReaderAsync(); if (await rd.ReadAsync()) { original = rd.GetString(0); contentType = rd.IsDBNull(1) ? null : rd.GetString(1); } }
     if (original is null) return (IResult)Results.NotFound();
-    var uploads = Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads");
+    var uploads = TankFlowStorage.UploadsPath(app.Environment, app.Configuration);
     var fullPath = Path.GetFullPath(Path.Combine(uploads,storedName)); if (!fullPath.StartsWith(Path.GetFullPath(uploads)+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)) return (IResult)Results.BadRequest("Caminho inválido.");
     if (!File.Exists(fullPath)) return (IResult)Results.NotFound();
     return (IResult)Results.File(fullPath, contentType ?? "application/octet-stream", original, enableRangeProcessing:true);
@@ -387,7 +390,7 @@ app.MapDelete("/api/production-orders/{id:guid}", async (Guid id) => {
     var childIds=new List<string>{id.ToString()}; using(var q=conn.CreateCommand()){q.CommandText="SELECT Id FROM TankFlowCustomRecords WHERE ParentId=$id";DbAdd(q, "$id",id.ToString());using var rd=await q.ExecuteReaderAsync();while(await rd.ReadAsync())childIds.Add(rd.GetString(0));}
     var stored=new List<string>(); foreach(var pid in childIds){using var q=conn.CreateCommand();q.CommandText="SELECT StoredName FROM TankFlowAttachments WHERE ParentId=$pid";DbAdd(q, "$pid",pid);using var rd=await q.ExecuteReaderAsync();while(await rd.ReadAsync())stored.Add(rd.GetString(0));}
     foreach(var pid in childIds){using var q=conn.CreateCommand();q.CommandText="DELETE FROM TankFlowAttachments WHERE ParentId=$pid; DELETE FROM TankFlowCustomRecords WHERE ParentId=$pid OR Id=$pid";DbAdd(q, "$pid",pid);await q.ExecuteNonQueryAsync();}
-    var uploads=Path.Combine(app.Environment.WebRootPath??Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads");foreach(var file in stored){var path=Path.Combine(uploads,file);if(File.Exists(path))File.Delete(path);}
+    var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration);foreach(var file in stored){var path=Path.Combine(uploads,file);if(File.Exists(path))File.Delete(path);}
     db.ProductionOrders.Remove(order); await db.SaveChangesAsync(); return (IResult)Results.NoContent();
 });
 
@@ -397,7 +400,7 @@ app.MapDelete("/api/attachments/{id}", async (string id, IApplicationDbContext d
     string? stored=null; using(var find=conn.CreateCommand()){find.CommandText="SELECT StoredName FROM TankFlowAttachments WHERE Id=$id";DbAdd(find, "$id",id);stored=(string?)await find.ExecuteScalarAsync();}
     if(stored is null)return (IResult)Results.NotFound();string? parent=null;using(var lookup=conn.CreateCommand()){lookup.CommandText="SELECT ParentId FROM TankFlowAttachments WHERE Id=$id";DbAdd(lookup, "$id",id);parent=(string?)await lookup.ExecuteScalarAsync();}if(parent!=null){string orderParent=parent;using(var parentLookup=conn.CreateCommand()){parentLookup.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE Id=$child";DbAdd(parentLookup, "$child",parent);var childParent=(string?)await parentLookup.ExecuteScalarAsync();if(!string.IsNullOrWhiteSpace(childParent))orderParent=childParent;}var states=await GetCustomRecords("archive-state",orderParent);if(states.Any(st=>st.TryGetProperty("status",out var status)&&status.GetString()=="closed"))return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");}
     await scopedDb.Database.ExecuteSqlRawAsync("DELETE FROM TankFlowAttachments WHERE Id={0}",id);
-    var uploads=Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads"); var filePath=Path.Combine(uploads,stored);
+    var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration); var filePath=Path.Combine(uploads,stored);
     if(File.Exists(filePath))File.Delete(filePath);
     return (IResult)Results.NoContent();
 });
@@ -408,7 +411,7 @@ app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string
     var allowedExtensions=new HashSet<string>(StringComparer.OrdinalIgnoreCase){".pdf",".jpg",".jpeg",".png",".webp",".gif",".bmp",".doc",".docx",".xls",".xlsx",".csv",".txt",".zip"};
     if(!allowedExtensions.Contains(extension)) return (IResult)Results.BadRequest("Tipo de arquivo não permitido.");
     using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();string orderParent=parentId;var conn=(DbConnection)db.Database.GetDbConnection();if(conn.State!=System.Data.ConnectionState.Open)await conn.OpenAsync();using(var parentLookup=conn.CreateCommand()){parentLookup.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE Id=$child";DbAdd(parentLookup, "$child",parentId);var childParent=(string?)await parentLookup.ExecuteScalarAsync();if(!string.IsNullOrWhiteSpace(childParent))orderParent=childParent;}var states=await GetCustomRecords("archive-state",orderParent);if(states.Any(st=>st.TryGetProperty("status",out var status)&&status.GetString()=="closed"))return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
-    var uploads=Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads"); Directory.CreateDirectory(uploads);
+    var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration); Directory.CreateDirectory(uploads);
     var safeName=Path.GetFileName(file.FileName); var stored=Guid.NewGuid().ToString("N")+Path.GetExtension(safeName);
     await using(var fs=File.Create(Path.Combine(uploads,stored))) await file.CopyToAsync(fs);
     var id=Guid.NewGuid().ToString(); var now=DateTime.UtcNow.ToString("O");
@@ -620,7 +623,7 @@ app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, st
             }
         }
 
-        var uploads=Path.Combine(app.Environment.WebRootPath??Path.Combine(app.Environment.ContentRootPath,"wwwroot"),"uploads");var used=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration);var used=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         async Task AddFile(string folder,string original,string stored){var filePath=Path.Combine(uploads,stored);if(!File.Exists(filePath))return;var name=Path.GetFileName(original);var rel=folder+"/"+name;var stem=Path.GetFileNameWithoutExtension(name);var ext=Path.GetExtension(name);var n=2;while(!used.Add(rel)){name=$"{stem} ({n++}){ext}";rel=folder+"/"+name;}var entry=archive.CreateEntry(rel,CompressionLevel.Optimal);await using var dest=entry.Open();await using var source=File.OpenRead(filePath);await source.CopyToAsync(dest);}
         // Documentos anexados diretamente na nova aba de Data Book.
         var docs=new List<(string category,string filename,string stored)>();using(var cmd=conn.CreateCommand()){cmd.CommandText="SELECT Category,FileName,StoredName FROM TankFlowAttachments WHERE ParentType=$pt AND ParentId=$pid ORDER BY UploadedAt";DbAdd(cmd, "$pt","databook-docs");DbAdd(cmd, "$pid",orderId.ToString());using var rd=await cmd.ExecuteReaderAsync();while(await rd.ReadAsync())docs.Add((rd.GetString(0),rd.GetString(1),rd.GetString(2)));}
@@ -783,7 +786,7 @@ app.MapPost("/api/backup/daily", async (HttpContext context, IWebHostEnvironment
     var stamp = DateTime.Now.ToString("yyyyMMdd");
     var dest = Path.Combine(folder, $"TankFlow_daily_{stamp}.zip");
     if (File.Exists(dest)) return (IResult)Results.Ok(new { message = "Backup diário já existe", file = Path.GetFileName(dest) });
-    var uploads = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads");
+    var uploads = TankFlowStorage.UploadsPath(env, config);
     await TankFlowBackupEndpoints.CreateBackupArchiveAsync(dbPath, uploads, dest);
     var actor=context.Items["TankFlowSessionUsername"] as string ?? "admin";
     await TankFlowBackupEndpoints.RecordAuditAsync(dbPath, actor, "daily_backup_created", "Backup automático diário completo criado: " + Path.GetFileName(dest));

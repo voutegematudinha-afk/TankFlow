@@ -1,5 +1,5 @@
 /* TankFlow service worker — shell offline + cache de assets estáticos */
-const CACHE = 'tankflow-databook-pdf-20261130';
+const CACHE = 'tankflow-painel-ops-32-20261130';
 const ASSETS = [
   '/',
   '/index.html',
@@ -8,12 +8,13 @@ const ASSETS = [
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
+  '/img-polo-logo-lp.jpg',
   '/js/config.js',
   '/js/utils.js',
   '/js/ui.js',
   '/js/auth.js',
   '/js/api.js',
-  '/js/app.main.js'
+  '/js/app.main.js?v=20261130-painel-ops-32'
 ];
 
 self.addEventListener('install', (e) => {

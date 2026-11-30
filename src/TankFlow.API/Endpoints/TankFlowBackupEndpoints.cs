@@ -25,7 +25,7 @@ public static class TankFlowBackupEndpoints
     }
     public static Task RecoverInterruptedRestoreAsync(IWebHostEnvironment env, IConfiguration config)
     {
-        var uploads = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads");
+        var uploads = TankFlowStorage.UploadsPath(env, config);
         return RestoreService.RecoverAsync(BackupFolder(env, config), DatabasePath(env, config), uploads);
     }
     private static bool IsAdmin(HttpContext context, ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> sessions, out string username)
@@ -124,7 +124,7 @@ public static class TankFlowBackupEndpoints
             var db = DatabasePath(env, config); if (string.IsNullOrEmpty(db) || !File.Exists(db)) return (IResult)Results.NotFound("Banco de dados não encontrado.");
             var dir = BackupFolder(env, config); Directory.CreateDirectory(dir);
             var name = $"TankFlow_backup_{DateTime.Now:yyyyMMdd_HHmmss}.zip"; var path = Path.Combine(dir, name);
-            var uploads = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads");
+            var uploads = TankFlowStorage.UploadsPath(env, config);
             await CreateBackupArchiveAsync(db, uploads, path);
             try { await RecordAuditAsync(db, backupUser, "backup_created", "Backup completo (banco + anexos) criado: " + name); }
             catch { /* Backup válido não deve ser reportado como falha por indisponibilidade de auditoria. */ }
@@ -139,7 +139,7 @@ public static class TankFlowBackupEndpoints
             if (!string.Equals(config["Database:Provider"] ?? "Sqlite", "Sqlite", StringComparison.OrdinalIgnoreCase)) return (IResult)Results.BadRequest("Restauração nesta versão suporta SQLite.");
             var dbPath = DatabasePath(env, config); if (string.IsNullOrWhiteSpace(dbPath)) return (IResult)Results.BadRequest("Caminho do banco inválido.");
             var dir = BackupFolder(env, config); Directory.CreateDirectory(dir);
-            var uploadsPath = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads");
+            var uploadsPath = TankFlowStorage.UploadsPath(env, config);
             var temp = Path.Combine(Path.GetTempPath(), "tankflow-restore-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(temp);
             ZipArchive? archive = null;
             try
