@@ -1424,9 +1424,13 @@ function renderOpImageBoard(rows, logo){
   canvas.height=1080;
   const ctx=canvas.getContext('2d');
   const {width,height}=canvas;
-  const left=40, right=width-left, top=158, headerH=58, footerY=996;
-  const rowH=Math.max(43,Math.min(60,Math.floor((footerY-top-headerH-16)/Math.max(rows.length,1))));
-  const visibleRows=rows.slice(0,Math.floor((footerY-top-headerH-16)/rowH));
+  const left=40, right=width-left, top=116, headerH=42, footerY=1030;
+  const rowsY=top+headerH+4;
+  const rowSpace=footerY-rowsY-4;
+  const minRowH=27;
+  const rowH=Math.max(minRowH,Math.min(60,Math.floor(rowSpace/Math.max(rows.length,1))));
+  const visibleRows=rows.slice(0,Math.floor(rowSpace/rowH));
+  const compact=rowH<43;
   const font='Segoe UI, Arial, sans-serif';
 
   function text(value,x,y,size,color,weight=400,maxWidth){
@@ -1443,13 +1447,15 @@ function renderOpImageBoard(rows, logo){
     const weight=key==='os'||key==='cliente'?700:500;
     const color=key==='os'?'#154c79':'#162638';
     const label=String(value??'—').trim();
-    ctx.font=`${weight} 23px ${font}`;
+    const size=compact?20:23;
+    const fitSize=compact?18:20;
+    ctx.font=`${weight} ${size}px ${font}`;
     if(ctx.measureText(label).width<=maxWidth){
-      text(label,x,y,23,color,weight);
+      text(label,x,y,size,color,weight);
       return;
     }
-    ctx.font=`${weight} 20px ${font}`;
-    if(['cliente','descricao','responsavel'].includes(key)&&ctx.measureText(label).width>maxWidth){
+    ctx.font=`${weight} ${fitSize}px ${font}`;
+    if(!compact&&['cliente','descricao','responsavel'].includes(key)&&ctx.measureText(label).width>maxWidth){
       const words=label.split(/\s+/);
       let line=words.shift();
       while(words.length&&ctx.measureText(line+' '+words[0]).width<=maxWidth) line+=' '+words.shift();
@@ -1459,7 +1465,7 @@ function renderOpImageBoard(rows, logo){
         return;
       }
     }
-    text(label,x,y,20,color,weight,maxWidth);
+    text(label,x,y,fitSize,color,weight,maxWidth);
   }
   function panel(x,y,w,h,r,color){
     ctx.fillStyle=color;
@@ -1471,25 +1477,25 @@ function renderOpImageBoard(rows, logo){
   ctx.fillRect(0,0,width,height);
   ctx.textBaseline='middle';
   ctx.fillStyle='#132438';
-  ctx.fillRect(0,0,width,132);
+  ctx.fillRect(0,0,width,102);
   ctx.fillStyle='#ed782a';
-  ctx.fillRect(0,132,width,6);
+  ctx.fillRect(0,102,width,5);
 
-  panel(left,20,156,92,10,'#ffffff');
+  panel(left,12,142,78,10,'#ffffff');
   if(logo){
-    const scale=Math.min(136/logo.naturalWidth,76/logo.naturalHeight);
+    const scale=Math.min(122/logo.naturalWidth,64/logo.naturalHeight);
     const w=logo.naturalWidth*scale, h=logo.naturalHeight*scale;
-    ctx.drawImage(logo,left+(156-w)/2,20+(92-h)/2,w,h);
+    ctx.drawImage(logo,left+(142-w)/2,12+(78-h)/2,w,h);
   }else{
     ctx.textAlign='center';
-    text('POLO',left+78,66,32,'#9a3412',800);
+    text('POLO',left+71,51,30,'#9a3412',800);
     ctx.textAlign='left';
   }
-  text('PLANEJAMENTO E CONTROLE DE PRODUÇÃO',226,43,22,'#cbd8e6',650);
-  text('Controle de ordens de produção',226,88,46,'#ffffff',750);
+  text('PLANEJAMENTO E CONTROLE DE PRODUÇÃO',208,29,20,'#cbd8e6',650);
+  text('Controle de ordens de produção',208,67,42,'#ffffff',750);
   const updated=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
-  rightText('ÚLTIMA ATUALIZAÇÃO',right,46,18,'#cbd8e6',650);
-  rightText(updated,right,82,26,'#ffffff',650);
+  rightText('ÚLTIMA ATUALIZAÇÃO',right,31,18,'#cbd8e6',650);
+  rightText(updated,right,62,24,'#ffffff',650);
 
   const columns=[
     ['os','Nº DA OP',172],
@@ -1515,7 +1521,7 @@ function renderOpImageBoard(rows, logo){
   }
 
   visibleRows.forEach((row,i)=>{
-    const y=top+headerH+4+i*rowH;
+    const y=rowsY+i*rowH;
     ctx.fillStyle=i%2===0?'#ffffff':'#e8eff6';
     ctx.fillRect(left,y,right-left,rowH);
     const status=statuses[row.status]||statuses['Não iniciada'];
@@ -1525,9 +1531,10 @@ function renderOpImageBoard(rows, logo){
     for(const [key,,w] of columns){
       if(key==='status'){
         const label=String(row.status).toUpperCase();
-        panel(x+14,y+(rowH-32)/2,w-28,32,8,status.bg);
+        const badgeH=compact?rowH-4:32;
+        panel(x+14,y+(rowH-badgeH)/2,w-28,badgeH,7,status.bg);
         ctx.textAlign='center';
-        text(label,x+w/2,y+rowH/2,21,status.fg,750,w-36);
+        text(label,x+w/2,y+rowH/2,compact?18:21,status.fg,750,w-36);
         ctx.textAlign='left';
       }else{
         cellText(row[key],key,x+14,y+rowH/2,w-26);
@@ -1543,11 +1550,11 @@ function renderOpImageBoard(rows, logo){
 
   ctx.fillStyle='#132438';
   ctx.fillRect(0,footerY,width,height-footerY);
-  text(`TOTAL DE ORDENS NO PAINEL: ${rows.length}`,left,footerY+42,24,'#ffffff',700);
+  text(`TOTAL DE ORDENS NO PAINEL: ${rows.length}`,left,footerY+(height-footerY)/2,24,'#ffffff',700);
   if(visibleRows.length<rows.length){
-    text(`Exibindo ${visibleRows.length} de ${rows.length} ordens nesta imagem`,left+610,footerY+42,22,'#fcd5b4',650);
+    text(`Exibindo ${visibleRows.length} de ${rows.length} ordens nesta imagem`,left+610,footerY+(height-footerY)/2,22,'#fcd5b4',650);
   }
-  rightText('TANKFLOW  ·  1920 × 1080',right,footerY+42,20,'#cbd8e6',650);
+  rightText('TANKFLOW  ·  1920 × 1080',right,footerY+(height-footerY)/2,20,'#cbd8e6',650);
   canvas.dataset.ready='true';
   return visibleRows.length;
 }
