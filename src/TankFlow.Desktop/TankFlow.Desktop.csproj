@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>TankFlow</AssemblyName>
     <ApplicationIcon>TankFlow.ico</ApplicationIcon>
-    <Version>0.3.2</Version>
+    <Version>0.3.3</Version>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../TankFlow.API/TankFlow.API.csproj" AdditionalProperties="TankFlowDesktopPackage=true" />

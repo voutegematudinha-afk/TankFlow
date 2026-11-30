@@ -1374,9 +1374,24 @@ function opBoardRoundRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y,x+w,y,rr);
   ctx.closePath();
 }
+let opBoardLoad=0;
+let opBoardLogo;
+function loadOpBoardLogo(){
+  if(!opBoardLogo){
+    const image=new Image();
+    image.src='/img-polo-logo-lp.jpg';
+    opBoardLogo=image.decode().then(()=>image).catch(()=>{
+      opBoardLogo=null;
+      return null;
+    });
+  }
+  return opBoardLogo;
+}
 async function loadOpImageBoard(){
+  const load=++opBoardLoad;
   try{
-    const orders=await api('/api/production-orders');
+    const [orders,logo]=await Promise.all([api('/api/production-orders'),loadOpBoardLogo()]);
+    if(load!==opBoardLoad) return;
     const rows=orders.map(o=>{
       const status=opBoardStatus(o);
       if(!status) return null;
@@ -1395,176 +1410,149 @@ async function loadOpImageBoard(){
     // Ordenar: atrasadas, em andamento, hold, não iniciada
     const orderRank={ 'Atrasada':0,'Em hold':1,'Em andamento':2,'Não iniciada':3 };
     rows.sort((a,b)=>(orderRank[a.status]??9)-(orderRank[b.status]??9)||String(a.os).localeCompare(String(b.os),'pt-BR'));
-    renderOpImageBoard(rows);
+    const visible=renderOpImageBoard(rows,logo);
     const info=document.getElementById('opImageBoardInfo');
-    if(info) info.textContent=`Atualizado em ${new Date().toLocaleString('pt-BR')} · ${rows.length} ordem(ns) · 1920×1080`;
+    if(info) info.textContent=`Atualizado em ${new Date().toLocaleString('pt-BR')} · ${visible<rows.length?`${visible} de ${rows.length} ordens exibidas`:`${rows.length} ordem(ns)`} · 1920×1080`;
   }catch(e){
     toast('Erro ao atualizar painel de OPs: '+e.message,false);
   }
 }
-function renderOpImageBoard(rows){
+function renderOpImageBoard(rows, logo){
   const canvas=document.getElementById('opImageCanvas');
-  if(!canvas) return;
+  if(!canvas) return 0;
+  canvas.width=1920;
+  canvas.height=1080;
   const ctx=canvas.getContext('2d');
-  const width=1920, height=1080;
-  const headH=110, colH=48, footH=64, padX=28;
-  canvas.width=width; canvas.height=height;
-  canvas.style.width='100%'; canvas.style.height='auto';
+  const {width,height}=canvas;
+  const left=40, right=width-left, top=158, headerH=58, footerY=996;
+  const rowH=Math.max(43,Math.min(60,Math.floor((footerY-top-headerH-16)/Math.max(rows.length,1))));
+  const visibleRows=rows.slice(0,Math.floor((footerY-top-headerH-16)/rowH));
+  const font='Segoe UI, Arial, sans-serif';
 
-  // fundo
-  ctx.fillStyle='#eef3f9';
-  ctx.fillRect(0,0,width,height);
-
-  // header gradiente
-  const grad=ctx.createLinearGradient(0,0,width,0);
-  grad.addColorStop(0,'#0b3a7a');
-  grad.addColorStop(0.55,'#0d4ea3');
-  grad.addColorStop(1,'#1565c0');
-  ctx.fillStyle=grad;
-  ctx.fillRect(0,0,width,headH);
-
-  // faixa decorativa
-  ctx.fillStyle='rgba(255,255,255,0.08)';
-  ctx.fillRect(width-420,0,420,headH);
-
-  // marca
-  ctx.fillStyle='#ffffff';
-  ctx.font='bold 36px Segoe UI, Arial';
-  ctx.fillText('TANKFLOW', padX, 48);
-  ctx.font='16px Segoe UI, Arial';
-  ctx.fillStyle='#b7d0ef';
-  ctx.fillText('MES + QMS', padX, 74);
-
-  // título
-  ctx.fillStyle='#ffffff';
-  ctx.font='bold 30px Segoe UI, Arial';
-  ctx.fillText('PLANEJAMENTO E CONTROLE DE PRODUÇÃO (PCP)', 250, 48);
-  ctx.font='18px Segoe UI, Arial';
-  ctx.fillStyle='#d4e4f8';
-  ctx.fillText('CONTROLE DE ORDENS DE PRODUÇÃO', 250, 78);
-
-  // atualizado
-  const upd=`ATUALIZADO EM ${new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}`;
-  ctx.font='15px Segoe UI, Arial';
-  ctx.fillStyle='#e3eefc';
-  const updW=ctx.measureText(upd).width;
-  ctx.fillText(upd, width-padX-updW, 58);
-
-  // colunas (x start, width)
-  const cols=[
-    {key:'os',label:'Nº DA OP',x:padX,w:140},
-    {key:'cliente',label:'CLIENTE',x:180,w:190},
-    {key:'pedido',label:'PEDIDO',x:380,w:140},
-    {key:'descricao',label:'DESCRIÇÃO DO SERVIÇO',x:530,w:560},
-    {key:'responsavel',label:'RESPONSÁVEL',x:1100,w:190},
-    {key:'inicio',label:'DATA DE INÍCIO',x:1300,w:150},
-    {key:'fim',label:'DATA DE FIM',x:1460,w:150},
-    {key:'status',label:'STATUS',x:1630,w:250}
-  ];
-
-  // cabeçalho da tabela
-  const tableTop=headH+12;
-  ctx.fillStyle='#0d47a1';
-  opBoardRoundRect(ctx, padX-8, tableTop, width-(padX-8)*2, colH, 10);
-  ctx.fill();
-  ctx.font='bold 15px Segoe UI, Arial';
-  ctx.fillStyle='#ffffff';
-  for(const c of cols){
-    ctx.fillText(c.label, c.x, tableTop+31);
+  function text(value,x,y,size,color,weight=400,maxWidth){
+    ctx.font=`${weight} ${size}px ${font}`;
+    ctx.fillStyle=color;
+    ctx.fillText(maxWidth===undefined?value:opBoardFitText(ctx,value,maxWidth),x,y);
+  }
+  function rightText(value,x,y,size,color,weight=400){
+    ctx.textAlign='right';
+    text(value,x,y,size,color,weight);
+    ctx.textAlign='left';
+  }
+  function cellText(value,key,x,y,maxWidth){
+    const weight=key==='os'||key==='cliente'?700:500;
+    const color=key==='os'?'#154c79':'#162638';
+    const label=String(value??'—').trim();
+    ctx.font=`${weight} 23px ${font}`;
+    if(ctx.measureText(label).width<=maxWidth){
+      text(label,x,y,23,color,weight);
+      return;
+    }
+    ctx.font=`${weight} 20px ${font}`;
+    if(['cliente','descricao','responsavel'].includes(key)&&ctx.measureText(label).width>maxWidth){
+      const words=label.split(/\s+/);
+      let line=words.shift();
+      while(words.length&&ctx.measureText(line+' '+words[0]).width<=maxWidth) line+=' '+words.shift();
+      if(words.length){
+        text(line,x,y-10,20,color,weight,maxWidth);
+        text(words.join(' '),x,y+10,20,color,weight,maxWidth);
+        return;
+      }
+    }
+    text(label,x,y,20,color,weight,maxWidth);
+  }
+  function panel(x,y,w,h,r,color){
+    ctx.fillStyle=color;
+    opBoardRoundRect(ctx,x,y,w,h,r);
+    ctx.fill();
   }
 
-  const bodyTop=tableTop+colH+4;
-  const bodyBottom=height-footH-10;
-  const usable=bodyBottom-bodyTop;
-  const maxRows=Math.max(rows.length,1);
-  const rowH=Math.max(34, Math.min(52, Math.floor(usable/maxRows)));
+  ctx.fillStyle='#f1f5f9';
+  ctx.fillRect(0,0,width,height);
+  ctx.textBaseline='middle';
+  ctx.fillStyle='#132438';
+  ctx.fillRect(0,0,width,132);
+  ctx.fillStyle='#ed782a';
+  ctx.fillRect(0,132,width,6);
 
-  const statusStyle={
-    'Em andamento':{bg:'#1e88e5',fg:'#fff'},
-    'Não iniciada':{bg:'#f9a825',fg:'#1a1a1a'},
-    'Atrasada':{bg:'#e53935',fg:'#fff'},
-    'Em hold':{bg:'#fb8c00',fg:'#fff'}
+  panel(left,20,156,92,10,'#ffffff');
+  if(logo){
+    const scale=Math.min(136/logo.naturalWidth,76/logo.naturalHeight);
+    const w=logo.naturalWidth*scale, h=logo.naturalHeight*scale;
+    ctx.drawImage(logo,left+(156-w)/2,20+(92-h)/2,w,h);
+  }else{
+    ctx.textAlign='center';
+    text('POLO',left+78,66,32,'#9a3412',800);
+    ctx.textAlign='left';
+  }
+  text('PLANEJAMENTO E CONTROLE DE PRODUÇÃO',226,43,22,'#cbd8e6',650);
+  text('Controle de ordens de produção',226,88,46,'#ffffff',750);
+  const updated=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  rightText('ÚLTIMA ATUALIZAÇÃO',right,46,18,'#cbd8e6',650);
+  rightText(updated,right,82,26,'#ffffff',650);
+
+  const columns=[
+    ['os','Nº DA OP',172],
+    ['cliente','CLIENTE',235],
+    ['pedido','PEDIDO',175],
+    ['descricao','DESCRIÇÃO DO SERVIÇO',466],
+    ['responsavel','RESPONSÁVEL',220],
+    ['inicio','INÍCIO',150],
+    ['fim','FIM PREVISTO',170],
+    ['status','STATUS',252]
+  ];
+  const statuses={
+    'Em andamento':{bg:'#dbeafe',fg:'#1e3a8a'},
+    'Não iniciada':{bg:'#e2e8f0',fg:'#334155'},
+    'Atrasada':{bg:'#fee2e2',fg:'#991b1b'},
+    'Em hold':{bg:'#fef3c7',fg:'#78350f'}
   };
+  panel(left,top,right-left,headerH,10,'#223b54');
+  let x=left;
+  for(const [,label,w] of columns){
+    text(label,x+14,top+headerH/2,20,'#ffffff',700,w-28);
+    x+=w;
+  }
 
-  rows.forEach((r,i)=>{
-    const y=bodyTop+i*rowH;
-    if(y+rowH>bodyBottom) return;
-    // zebra
-    ctx.fillStyle=i%2===0?'#ffffff':'#e3f0fc';
-    ctx.fillRect(padX-8, y, width-(padX-8)*2, rowH);
-
-    // linha inferior sutil
-    ctx.strokeStyle='#c5d8ef';
-    ctx.beginPath();
-    ctx.moveTo(padX-8,y+rowH);
-    ctx.lineTo(width-padX+8,y+rowH);
-    ctx.stroke();
-
-    const fs=Math.max(13, Math.min(17, Math.floor(rowH*0.42)));
-    const textY=y+rowH*0.66;
-
-    for(const c of cols){
-      if(c.key==='status'){
-        const st=statusStyle[r.status]||{bg:'#607d8b',fg:'#fff'};
-        const label=String(r.status||'').toUpperCase();
-        ctx.font=`bold ${Math.max(12,fs-1)}px Segoe UI, Arial`;
-        const tw=ctx.measureText(label).width;
-        const pw=Math.min(c.w-12, tw+22);
-        const ph=Math.min(28, rowH-10);
-        const px=c.x;
-        const py=y+(rowH-ph)/2;
-        ctx.fillStyle=st.bg;
-        opBoardRoundRect(ctx,px,py,pw,ph,ph/2);
-        ctx.fill();
-        ctx.fillStyle=st.fg;
-        ctx.fillText(label, px+11, py+ph*0.70);
+  visibleRows.forEach((row,i)=>{
+    const y=top+headerH+4+i*rowH;
+    ctx.fillStyle=i%2===0?'#ffffff':'#e8eff6';
+    ctx.fillRect(left,y,right-left,rowH);
+    const status=statuses[row.status]||statuses['Não iniciada'];
+    ctx.fillStyle=status.fg;
+    ctx.fillRect(left,y+7,4,rowH-14);
+    let x=left;
+    for(const [key,,w] of columns){
+      if(key==='status'){
+        const label=String(row.status).toUpperCase();
+        panel(x+14,y+(rowH-32)/2,w-28,32,8,status.bg);
+        ctx.textAlign='center';
+        text(label,x+w/2,y+rowH/2,21,status.fg,750,w-36);
+        ctx.textAlign='left';
       }else{
-        const bold=c.key==='os'||c.key==='cliente';
-        ctx.font=`${bold?'bold ':''}${fs}px Segoe UI, Arial`;
-        ctx.fillStyle=c.key==='os'?'#0d47a1':'#1b2b3f';
-        const val=opBoardFitText(ctx, r[c.key], c.w-8);
-        ctx.fillText(val, c.x, textY);
+        cellText(row[key],key,x+14,y+rowH/2,w-26);
       }
+      x+=w;
     }
   });
 
   if(!rows.length){
-    ctx.fillStyle='#5a6f88';
-    ctx.font='24px Segoe UI, Arial';
-    ctx.fillText('Nenhuma ordem ativa para exibir no painel.', padX+20, bodyTop+60);
+    panel(left,top+headerH+10,right-left,104,10,'#ffffff');
+    text('Nenhuma ordem ativa para exibir no painel.',left+24,top+headerH+62,26,'#475569',500);
   }
 
-  // footer
-  const fY=height-footH;
-  const fgrad=ctx.createLinearGradient(0,fY,width,fY);
-  fgrad.addColorStop(0,'#0b3a7a');
-  fgrad.addColorStop(1,'#1565c0');
-  ctx.fillStyle=fgrad;
-  ctx.fillRect(0,fY,width,footH);
-
-  ctx.fillStyle='#ffffff';
-  ctx.font='bold 20px Segoe UI, Arial';
-  ctx.fillText('TOTAL DE ORDENS DE PRODUÇÃO:', padX, fY+40);
-
-  // pill contador
-  const total=String(rows.length);
-  ctx.font='bold 20px Segoe UI, Arial';
-  const tw=ctx.measureText(total).width;
-  const pillW=tw+28, pillH=34;
-  const pillX=padX+320, pillY=fY+18;
-  ctx.fillStyle='#ffffff';
-  opBoardRoundRect(ctx,pillX,pillY,pillW,pillH,pillH/2);
-  ctx.fill();
-  ctx.fillStyle='#0d47a1';
-  ctx.fillText(total, pillX+14, pillY+24);
-
-  ctx.font='16px Segoe UI, Arial';
-  ctx.fillStyle='#cfe0f5';
-  const right=`Painel TV · 1920×1080 · ${new Date().toLocaleString('pt-BR')}`;
-  ctx.fillText(right, width-padX-ctx.measureText(right).width, fY+40);
+  ctx.fillStyle='#132438';
+  ctx.fillRect(0,footerY,width,height-footerY);
+  text(`TOTAL DE ORDENS NO PAINEL: ${rows.length}`,left,footerY+42,24,'#ffffff',700);
+  if(visibleRows.length<rows.length){
+    text(`Exibindo ${visibleRows.length} de ${rows.length} ordens nesta imagem`,left+610,footerY+42,22,'#fcd5b4',650);
+  }
+  rightText('TANKFLOW  ·  1920 × 1080',right,footerY+42,20,'#cbd8e6',650);
+  canvas.dataset.ready='true';
+  return visibleRows.length;
 }
 
-function downloadOpImageBoard(){const canvas=document.getElementById('opImageCanvas');if(!canvas||!canvas.width){toast('Atualize o painel antes de baixar.',false);return;}canvas.toBlob(blob=>{if(!blob){toast('Não foi possível gerar a imagem. Tente atualizar o painel.',false);return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.download=`TankFlow_OPs_${new Date().toISOString().slice(0,10)}.png`;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}
+function downloadOpImageBoard(){const canvas=document.getElementById('opImageCanvas');if(!canvas||canvas.dataset.ready!=='true'){toast('Atualize o painel antes de baixar.',false);return;}canvas.toBlob(blob=>{if(!blob){toast('Não foi possível gerar a imagem. Tente atualizar o painel.',false);return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.download=`TankFlow_OPs_${new Date().toISOString().slice(0,10)}.png`;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}
 // Atualização periódica automática do painel
 let opBoardRefreshTimer=null;
 // ===== Relatórios de calibração de máquinas de solda por TAG =====

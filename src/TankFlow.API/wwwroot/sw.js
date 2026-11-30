@@ -1,5 +1,5 @@
 /* TankFlow service worker — shell offline + cache de assets estáticos */
-const CACHE = 'tankflow-databook-zip-20261130';
+const CACHE = 'tankflow-painel-ops-20261130';
 const ASSETS = [
   '/',
   '/index.html',
@@ -8,6 +8,7 @@ const ASSETS = [
   '/manifest.webmanifest',
   '/icon-192.png',
   '/icon-512.png',
+  '/img-polo-logo-lp.jpg',
   '/js/config.js',
   '/js/utils.js',
   '/js/ui.js',
