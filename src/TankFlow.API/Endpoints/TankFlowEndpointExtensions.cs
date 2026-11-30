@@ -16,6 +16,7 @@ using TankFlow.Domain.Production;
 using TankFlow.Domain.Quality;
 using TankFlow.Domain.Welding;
 using TankFlow.Infrastructure.Persistence;
+using TankFlow.API.Services;
 
 namespace TankFlow.API.Endpoints;
 
@@ -451,12 +452,13 @@ app.MapGet("/api/production-orders/{id:guid}", async (Guid id, IApplicationDbCon
 {
     var o = await db.ProductionOrders.FirstOrDefaultAsync(x => x.Id == id);
     if (o is null) return Results.NotFound();
+    var metadata = (await GetCustomRecords("order-meta", o.Id.ToString())).FirstOrDefault();
     return Results.Ok(new
     {
         o.Id, o.OrderNumber, o.ProductCode, o.ProductDescription, o.Quantity,
         Status = o.Status.ToString(), HoldReason = o.HoldReason.ToString(), o.HoldNotes,
         o.CustomerName, o.PlannedStartDate, o.PlannedEndDate, o.ActualStartDate, o.ActualEndDate,
-        CustomMetadata = (await GetCustomRecords("order-meta", o.Id.ToString())).FirstOrDefault(),
+        CustomMetadata = metadata.ValueKind == JsonValueKind.Undefined ? (JsonElement?)null : metadata,
         Operations = o.Operations.Select(op => new
         {
             op.Id, op.Sequence, op.WorkCenterCode, op.Description,
@@ -633,9 +635,10 @@ app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, st
     memory.Position=0;var safeOrder=string.Concat(order.OrderNumber.Select(ch=>char.IsLetterOrDigit(ch)||ch=='-'||ch=='_'?ch:'_'));return Results.File(memory.ToArray(),"application/zip",$"DataBook_OP_{safeOrder}.zip");
 });
 
-app.MapPost("/api/production-orders/{id:guid}/databook", async (Guid id, IMediator m) =>
+app.MapPost("/api/production-orders/{id:guid}/databook", async (Guid id, IMediator m, HttpContext context) =>
 {
-    var dataBookId = await m.Send(new GenerateDataBookCommand(id, "API-USER"));
+    var user = context.Items["TankFlowSessionUsername"] as string ?? "API-USER";
+    var dataBookId = await m.Send(new GenerateDataBookCommand(id, user));
     return Results.Created($"/api/databooks/{dataBookId}", new { Id = dataBookId, Message = "Data Book gerado" });
 });
 
@@ -643,6 +646,15 @@ app.MapGet("/api/databooks/{id:guid}", async (Guid id, IApplicationDbContext db)
 {
     var dbk = await db.DataBooks.FirstOrDefaultAsync(x => x.Id == id);
     return dbk is null ? Results.NotFound() : Results.Ok(dbk);
+});
+
+// O PDF é gerado a partir do registro persistido, sem depender de arquivo no servidor.
+app.MapGet("/api/databooks/{id:guid}/pdf", async (Guid id, IApplicationDbContext db) =>
+{
+    var dataBook = await db.DataBooks.FirstOrDefaultAsync(x => x.Id == id);
+    if (dataBook is null) return (IResult)Results.NotFound();
+    var safeOrder = string.Concat(dataBook.OrderNumber.Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '_'));
+    return Results.File(DataBookPdfService.Generate(dataBook), "application/pdf", $"DataBook_{safeOrder}.pdf");
 });
 
 app.MapGet("/api/production-orders/{orderId:guid}/databooks", async (Guid orderId, IApplicationDbContext db) =>

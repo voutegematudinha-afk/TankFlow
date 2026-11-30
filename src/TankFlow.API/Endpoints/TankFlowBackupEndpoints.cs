@@ -171,7 +171,17 @@ public static class TankFlowBackupEndpoints
                 var pre = Path.Combine(dir, $"TankFlow_pre_restore_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
                 await CreateBackupArchiveAsync(dbPath, uploadsPath, pre);
                 SqliteConnection.ClearAllPools();
-                File.Copy(dbFile, dbPath, true);
+                // Restaurar pela API do SQLite mantém o banco e o WAL consistentes,
+                // inclusive quando existem conexões abertas na aplicação.
+                var sourceBuilder = new SqliteConnectionStringBuilder { DataSource = dbFile, Mode = SqliteOpenMode.ReadOnly };
+                var targetBuilder = new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadWrite };
+                await using (var sourceDb = new SqliteConnection(sourceBuilder.ToString()))
+                await using (var targetDb = new SqliteConnection(targetBuilder.ToString()))
+                {
+                    await sourceDb.OpenAsync();
+                    await targetDb.OpenAsync();
+                    sourceDb.BackupDatabase(targetDb);
+                }
                 foreach (var entry in uploadEntries)
                 {
                     var relative = entry.FullName.Substring("uploads/".Length).Replace('\\', '/');

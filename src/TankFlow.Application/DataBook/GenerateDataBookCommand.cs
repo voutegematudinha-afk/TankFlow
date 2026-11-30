@@ -51,9 +51,8 @@ public class GenerateDataBookHandler : IRequestHandler<GenerateDataBookCommand, 
                 dataBook.AddInspection(line);
         }
 
-        // Simula geração de arquivo
-        var fileName = $"DataBook_{order.OrderNumber}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
-        dataBook.Finalize($"/databooks/{fileName}");
+        // O PDF é gerado sob demanda a partir do conteúdo salvo no banco.
+        dataBook.Finalize($"/api/databooks/{dataBook.Id}/pdf");
 
         _context.DataBooks.Add(dataBook);
         await _context.SaveChangesAsync(ct);
