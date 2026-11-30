@@ -70,6 +70,15 @@ internal sealed class MainWindow : Form
             }
 
             var web = _view.CoreWebView2;
+            if (_server is null)
+            {
+                // The local server always has the installed UI. Keep the browser profile (and its
+                // preferences), but do not let an older service worker or HTTP cache serve that UI.
+                await web.CallDevToolsProtocolMethodAsync("Network.enable", "{}");
+                await web.CallDevToolsProtocolMethodAsync("Network.setBypassServiceWorker", """{"bypass":true}""");
+                await web.CallDevToolsProtocolMethodAsync("Network.setCacheDisabled", """{"cacheDisabled":true}""");
+                _cancel.Token.ThrowIfCancellationRequested();
+            }
             web.Settings.AreHostObjectsAllowed = false;
             web.Settings.IsWebMessageEnabled = false;
             web.NavigationStarting += (_, e) => e.Cancel = !IsAppContent(e.Uri, address);
