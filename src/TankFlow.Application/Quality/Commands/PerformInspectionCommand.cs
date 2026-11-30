@@ -44,9 +44,7 @@ public class PerformInspectionHandler : IRequestHandler<PerformInspectionCommand
         _context.Inspections.Add(inspection);
         await _context.SaveChangesAsync(cancellationToken);
 
-        // Os Domain Events serão disparados no SaveChanges e os handlers
-        // vão automaticamente criar NCR e colocar OP em HOLD (se falhou)
-        // ou liberar a operação (se passou).
+        // Os eventos aplicam HOLD em caso de falha ou liberam a operação se aprovada.
 
         return inspection.Id;
     }

@@ -275,11 +275,10 @@ async function loadValidityAlerts(){
 }
 async function loadDashboard(){
   try{
-    const [orders, states, hiddenCompleted, dashApi] = await Promise.all([
+    const [orders, states, hiddenCompleted] = await Promise.all([
       api('/api/production-orders'),
       api('/api/custom-records/archive-state'),
-      api('/api/custom-records/completed-hidden'),
-      api('/api/dashboard').catch(()=>({}))
+      api('/api/custom-records/completed-hidden')
     ]);
 
     const hiddenIds = new Set((hiddenCompleted||[]).map(r=>r.parentId||r.ParentId));
@@ -1050,24 +1049,22 @@ async function operatorApproveProcess(recordId, orderId){
 
 
 /* ===== RASTREABILIDADE (leve, sem travar a UI) ===== */
-let _traceLite = null; // orders, lots, materials, welders, ncrs
+let _traceLite = null; // orders, lots, materials, welders
 const _traceOrderCache = {}; // orderId -> {materials, welders, processes}
 
 async function loadTraceLite(force){
   if(!force && _traceLite && (Date.now()-_traceLite.builtAt) < 120000) return _traceLite;
-  const [orders, lots, materials, welders, ncrs] = await Promise.all([
+  const [orders, lots, materials, welders] = await Promise.all([
     api('/api/production-orders'),
     api('/api/materials/lots').catch(()=>[]),
     api('/api/materials').catch(()=>[]),
-    api('/api/welding/welders').catch(()=>[]),
-    api('/api/non-conformances').catch(()=>[])
+    api('/api/welding/welders').catch(()=>[])
   ]);
   _traceLite = {
     orders: orders || [],
     lots: lots || [],
     materials: materials || [],
     welders: welders || [],
-    ncrs: ncrs || [],
     builtAt: Date.now()
   };
   return _traceLite;
@@ -1100,18 +1097,12 @@ async function loadTraceabilityHome(){
   setTraceResultsHtml('<div class="list-item">Carregando visão geral…</div>');
   try{
     const idx = await loadTraceLite(true);
-    const openNcr = (idx.ncrs||[]).filter(n => {
-      const s = String(n.status||n.Status||'');
-      return s && s !== 'Closed' && s !== 'Fechada';
-    }).length;
-
     const cards = document.getElementById('traceSummaryCards');
     if(cards){
       cards.innerHTML = `
         <div class="card"><div class="label">Lotes / Heat Numbers</div><div class="value">${(idx.lots||[]).length}</div></div>
         <div class="card"><div class="label">OPs</div><div class="value">${(idx.orders||[]).length}</div></div>
         <div class="card"><div class="label">Soldadores</div><div class="value">${(idx.welders||[]).length}</div></div>
-        <div class="card ${openNcr?'hold':''}"><div class="label"></div><div class="value">${openNcr}</div></div>
         <div class="card"><div class="label">Materiais (cadastro)</div><div class="value">${(idx.materials||[]).length}</div></div>`;
     }
 
@@ -1139,7 +1130,7 @@ async function loadTraceabilityHome(){
       <div class="trace-section" style="margin-top:16px"><h4>Ordens de produção</h4>
         ${opRows || emptyState('Nenhuma OP','Crie ordens de produção para rastrear.')}
       </div>
-      <p class="muted" style="margin-top:12px;font-size:12px">Dica: a cadeia material → soldador → processo → NCR → Data Book abre ao clicar na OP (carrega só essa OP).</p>`);
+      <p class="muted" style="margin-top:12px;font-size:12px">Dica: a cadeia material → soldador → processo → inspeção → Data Book abre ao clicar na OP (carrega só essa OP).</p>`);
   }catch(e){
     setTraceResultsHtml(`<div class="list-item" style="color:var(--danger)">Erro: ${e.message||e}</div>`);
     toast('Erro na rastreabilidade: '+(e.message||e), false);
@@ -1233,8 +1224,7 @@ async function openTraceOrder(orderId){
       api(`/api/production-orders/${orderId}/inspections`).catch(()=>[]),
       api(`/api/production-orders/${orderId}/databooks`).catch(()=>[])
     ]);
-    const ncrs = (idx.ncrs||[]).filter(n => String(n.productionOrderId||n.ProductionOrderId)===String(orderId));
-    window._tankFlowTraceExport = { order:o, materials:mats, welders:linkedW, processes, inspections:inspections||[], ncrs, dataBooks:dataBooks||[] };
+    window._tankFlowTraceExport = { order:o, materials:mats, welders:linkedW, processes, inspections:inspections||[], dataBooks:dataBooks||[] };
 
     let dbFilled=0, dbTotal=0, dbMissing=[];
     let _dbStats=null;
@@ -1261,8 +1251,7 @@ async function openTraceOrder(orderId){
       {step:'2. Soldadores', body: linkedW.length? linkedW.map(w=>`<div class="trace-chip"><strong>${w.welderName||w.name||'Soldador'}</strong><span>${w.welderId||w.code||''} · ${w.process||''}</span></div>`).join('') : '<span class="muted">Nenhum soldador vinculado</span>'},
       {step:'3. Processos / juntas', body: processes.length? processes.map(p=>`<div class="trace-chip"><strong>${p.processName||'Processo'}</strong><span>${p.status||'Pendente'} · ${p.approval||''} · ${formatDateTime(p.startedAt)} → ${formatDateTime(p.endedAt)}</span></div>`).join('') : '<span class="muted">Nenhum processo no roteiro</span>'},
       {step:'4. Inspeções / Qualidade', body: inspections.length? inspections.map(i=>`<div class="trace-chip"><strong>${i.inspectionNumber||i.InspectionNumber||i.inspectionType||i.InspectionType||'Inspeção'} · ${i.result||i.Result||'Pendente'}</strong><span>${i.inspectionType||i.InspectionType||''} · Inspetor: ${i.inspectorId||i.InspectorId||'—'} · ${formatDateTime(i.inspectedAt||i.InspectedAt)}${i.failureDescription||i.FailureDescription?' · Falha: '+(i.failureDescription||i.FailureDescription):''}</span></div>`).join('') : '<span class="muted">Nenhuma inspeção registrada para esta OP</span>'},
-      {step:'5. NCR / Não conformidades', body: ncrs.length? ncrs.map(n=>`<div class="trace-chip"><strong>${n.ncrNumber||n.NcrNumber||'NCR'}</strong><span>${n.severity||n.Severity||''} · ${n.status||n.Status||''} · ${n.description||n.Description||''}</span></div>`).join('') : '<span class="muted">Nenhuma NCR vinculada</span>'},
-      {step:'6. Data Book', body: `<div class="trace-chip"><strong>Documentação ${dbPct}% · ${dataBooks.length} Data Book(s)</strong><span>${dbFilled}/${dbTotal} pastas com arquivo${dbMissing.length? ' · Faltam: '+dbMissing.slice(0,5).join(', ')+(dbMissing.length>5?'…':''):''}</span>${dataBooks.length?dataBooks.map(d=>`<div class="trace-chip"><strong>${d.orderNumber||d.OrderNumber||'Data Book'} · ${d.status||d.Status||'—'}</strong><span>Gerado em ${formatDateTime(d.generatedAt||d.GeneratedAt)} · ${d.generatedBy||d.GeneratedBy||''}</span></div>`).join(''):'<span class="muted">Nenhum Data Book formal vinculado ainda.</span>'}
+      {step:'5. Data Book', body: `<div class="trace-chip"><strong>Documentação ${dbPct}% · ${dataBooks.length} Data Book(s)</strong><span>${dbFilled}/${dbTotal} pastas com arquivo${dbMissing.length? ' · Faltam: '+dbMissing.slice(0,5).join(', ')+(dbMissing.length>5?'…':''):''}</span>${dataBooks.length?dataBooks.map(d=>`<div class="trace-chip"><strong>${d.orderNumber||d.OrderNumber||'Data Book'} · ${d.status||d.Status||'—'}</strong><span>Gerado em ${formatDateTime(d.generatedAt||d.GeneratedAt)} · ${d.generatedBy||d.GeneratedBy||''}</span></div>`).join(''):'<span class="muted">Nenhum Data Book formal vinculado ainda.</span>'}
         <div class="progress-bar" style="margin-top:8px"><div class="progress-fill ${dbPct>=100?'ok':dbPct>=40?'warn':'bad'}" style="width:${dbPct}%"></div></div>
         <div class="toolbar" style="margin-top:8px">
           <button class="btn sm primary" onclick="downloadDataBookZip('${orderId}')">Baixar ZIP</button>
@@ -1296,7 +1285,6 @@ function traceExportRows(){
  (t.welders||[]).forEach(w=>rows.push(['Soldador',opNo,'',w.welderName||w.name||'Soldador',`ID: ${w.welderId||w.code||''}; Processo: ${w.process||''}; Junta: ${w.joint||w.jointNumber||''}`]));
  (t.processes||[]).forEach(p=>rows.push(['Processo',opNo,'',p.processName||'Processo',`Status: ${p.status||''}; Aprovação: ${p.approval||''}; Início: ${p.startedAt||''}; Fim: ${p.endedAt||''}`]));
  (t.inspections||[]).forEach(i=>rows.push(['Inspeção',opNo,'',i.inspectionNumber||i.InspectionNumber||i.inspectionType||i.InspectionType||'',`Tipo: ${i.inspectionType||i.InspectionType||''}; Resultado: ${i.result||i.Result||''}; Inspetor: ${i.inspectorId||i.InspectorId||''}; Data: ${i.inspectedAt||i.InspectedAt||''}; Observação: ${i.notes||i.Notes||i.failureDescription||i.FailureDescription||''}`]));
- (t.ncrs||[]).forEach(n=>rows.push(['NCR',opNo,'',n.ncrNumber||n.NcrNumber||'',`Severidade: ${n.severity||n.Severity||''}; Status: ${n.status||n.Status||''}; Descrição: ${n.description||n.Description||''}`]));
  (t.dataBooks||[]).forEach(d=>rows.push(['Data Book',opNo,'',d.orderNumber||d.OrderNumber||d.id||d.Id||'',`Status: ${d.status||d.Status||''}; Gerado: ${d.generatedAt||d.GeneratedAt||''}; Responsável: ${d.generatedBy||d.GeneratedBy||''}; Certificados: ${(d.materialCertificates||d.MaterialCertificates||[]).join(', ')}; WPS: ${(d.wpsUsed||d.WpsUsed||[]).join(', ')}; Relatórios: ${(d.inspectionReports||d.InspectionReports||[]).join(', ')}`]));
  if(rows.length===1)rows.push(['OP',opNo,'',op.productDescription||op.productCode||'',`Cliente: ${op.customerName||''}; Status: ${op.status||''}`]);return rows;
 }
@@ -2294,7 +2282,6 @@ async function _quickDataBookPct(orderId){
 async function loadPendencias(){
   const lateHost = document.getElementById('pendLateList');
   const docHost = document.getElementById('pendDocList');
-  const ncrHost = document.getElementById('pendNcrList');
   const valHost = document.getElementById('pendValList');
   const laborHost = document.getElementById('pendLaborBox');
   const cards = document.getElementById('pendenciasSummaryCards');
@@ -2302,11 +2289,10 @@ async function loadPendencias(){
 
   try{
     const today = new Date(new Date().toDateString());
-    const [orders, states, hiddenCompleted, ncrs, laborEntries] = await Promise.all([
+    const [orders, states, hiddenCompleted, laborEntries] = await Promise.all([
       api('/api/production-orders'),
       api('/api/custom-records/archive-state'),
       api('/api/custom-records/completed-hidden'),
-      api('/api/non-conformances').catch(()=>[]),
       api('/api/custom-records/order-labor').catch(()=>[])
     ]);
 
@@ -2333,23 +2319,6 @@ async function loadPendencias(){
         </div>`).join('') : emptyState('Nenhuma OP atrasada','Tudo dentro do prazo.');
     }
     _pendBadge('pendLateBadge', late.length);
-
-    // NCRs
-    const openNcrs = (ncrs||[]).filter(n => {
-      const s = String(n.status||n.Status||'');
-      return s && s !== 'Closed' && s !== 'Fechada';
-    });
-    if(ncrHost){
-      ncrHost.innerHTML = openNcrs.length ? openNcrs.map(n => {
-        const sev = n.severity || n.Severity || '';
-        const isCrit = String(sev).toLowerCase().includes('crit');
-        return `<div class="list-item" data-pend="${n.ncrNumber||n.NcrNumber||''} ${n.description||n.Description||''}">
-          <div class="db-summary-line"><strong>${n.ncrNumber||n.NcrNumber||'NCR'}</strong><span class="db-pct-badge ${isCrit?'empty':'partial'}">${sev||'—'}</span></div>
-          <span>${n.status||n.Status||''} · ${(n.description||n.Description||'').toString().slice(0,120)}</span>
-        </div>`;
-      }).join('') : emptyState('Nenhuma NCR aberta','Sem não conformidades pendentes.');
-    }
-    _pendBadge('pendNcrBadge', openNcrs.length);
 
     // Validades — reuse dashboard loaders if available
     if(valHost){
@@ -2431,7 +2400,6 @@ async function loadPendencias(){
       cards.innerHTML = `
         <div class="card hold"><div class="label">OPs atrasadas</div><div class="value">${late.length}</div></div>
         <div class="card ${docN?'warning':''}"><div class="label">Data Book incompleto</div><div class="value">${docN}</div></div>
-        <div class="card ${openNcrs.length?'hold':''}"><div class="label"></div><div class="value">${openNcrs.length}</div></div>
         <div class="card ${valN?'warning':''}"><div class="label">Validades / equipamentos</div><div class="value">${valN}</div></div>
         <div class="card success"><div class="label">Custo mão de obra</div><div class="value" style="font-size:20px">${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</div><div class="card-foot muted">${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h apontadas</div></div>`;
     }
@@ -2448,10 +2416,7 @@ async function enrichDashboardManagement(orders, lateCount){
   const costHost = document.getElementById('dashCostCards');
   const strip = document.getElementById('dashPendenciasStrip');
   try{
-    const [laborEntries, ncrs] = await Promise.all([
-      api('/api/custom-records/order-labor').catch(()=>[]),
-      api('/api/non-conformances').catch(()=>[])
-    ]);
+    const laborEntries = await api('/api/custom-records/order-labor').catch(()=>[]);
     let totalHours = 0, totalCost = 0;
     (laborEntries||[]).forEach(e => {
       const h = parseFloat(e.hours||e.Hours||0)||0;
@@ -2460,15 +2425,9 @@ async function enrichDashboardManagement(orders, lateCount){
       totalHours += h;
       totalCost += cost;
     });
-    const openNcrs = (ncrs||[]).filter(n => {
-      const s = String(n.status||n.Status||'');
-      return s && s !== 'Closed' && s !== 'Fechada';
-    }).length;
-
     if(costHost){
       costHost.innerHTML = `
         <div class="card success"><div class="label">Custo mão de obra</div><div class="value" style="font-size:22px">${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</div><div class="card-foot muted">${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h</div></div>
-        <div class="card ${openNcrs?'hold':''}"><div class="label"></div><div class="value">${openNcrs}</div></div>
         <div class="card ${lateCount?'hold':''} clickable" onclick="document.querySelector('.nav-btn[data-view=pendencias]')?.click()"><div class="label">OPs atrasadas</div><div class="value">${lateCount||0}</div><div class="card-foot muted">Ver central de pendências</div></div>
         <div class="card clickable" onclick="document.querySelector('.nav-btn[data-view=labor]')?.click()"><div class="label">Horas & custos</div><div class="value" style="font-size:18px">Abrir</div><div class="card-foot muted">Relatório completo</div></div>`;
     }
@@ -2476,9 +2435,8 @@ async function enrichDashboardManagement(orders, lateCount){
     if(strip){
       const items = [];
       if(lateCount) items.push(`<div class="list-item clickable-row" onclick="document.querySelector('.nav-btn[data-view=pendencias]')?.click()"><strong>${lateCount} OP(s) atrasada(s)</strong><span>Priorize prazos na Central de pendências</span></div>`);
-      if(openNcrs) items.push(`<div class="list-item clickable-row" onclick="document.querySelector('.nav-btn[data-view=pendencias]')?.click()"><strong>${openNcrs} NCR(s) aberta(s)</strong><span>Qualidade exige ação</span></div>`);
       items.push(`<div class="list-item clickable-row" onclick="document.querySelector('.nav-btn[data-view=labor]')?.click()"><strong>Mão de obra: ${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</strong><span>${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h apontadas no sistema</span></div>`);
-      if(!lateCount && !openNcrs) items.unshift(`<div class="list-item"><strong>Sem alertas críticos de atraso/NCR</strong><span>Continue acompanhando documentação e validades</span></div>`);
+      if(!lateCount) items.unshift(`<div class="list-item"><strong>Sem OPs atrasadas</strong><span>Continue acompanhando documentação e validades</span></div>`);
       strip.innerHTML = items.join('');
     }
   }catch(e){

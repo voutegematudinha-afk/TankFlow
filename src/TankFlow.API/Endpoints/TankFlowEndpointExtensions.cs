@@ -23,11 +23,6 @@ namespace TankFlow.API.Endpoints;
 /// Mapeamento dos endpoints HTTP do TankFlow (extraído do Program.cs).
 /// Mantém o comportamento da v0.2/v0.3 com organização por arquivo.
 /// </summary>
-public record CreateNcrRequest(Guid ProductionOrderId, string Description, string? Severity, string? DetectedBy, Guid? InspectionId, Guid? OperationId);
-public record NcrUserRequest(string? User);
-public record RecordNcrRootCauseRequest(string RootCause, string? FiveWhys, string? User);
-public record NcrActionUpdateRequest(string? Notes, string? User);
-
 public static class TankFlowEndpointExtensions
 {
     private const int PasswordIterations = 210000;
@@ -729,8 +724,6 @@ app.MapGet("/api/workcenters", async (IApplicationDbContext db) =>
 app.MapGet("/api/dashboard", async (IApplicationDbContext db) =>
 {
     var orders = await db.ProductionOrders.ToListAsync();
-    var ncrs = await db.NonConformances.ToListAsync();
-
     // Contagens de produção agora são calculadas no frontend
     // (mesma lógica das abas Ordens de Produção / OPs Concluídas, incluindo atrasadas)
     return Results.Ok(new
@@ -739,12 +732,6 @@ app.MapGet("/api/dashboard", async (IApplicationDbContext db) =>
         {
             Total = orders.Count,
             Completed = orders.Count(o => o.Status == ProductionOrderStatus.Completed)
-        },
-        Quality = new
-        {
-            OpenNcrs = ncrs.Count(n => n.Status == NcrStatus.Open || n.Status == NcrStatus.UnderInvestigation),
-            CriticalNcrs = ncrs.Count(n => n.Severity == NcrSeverity.Critical && n.Status != NcrStatus.Closed),
-            ClosedNcrs = ncrs.Count(n => n.Status == NcrStatus.Closed)
         }
     });
 });

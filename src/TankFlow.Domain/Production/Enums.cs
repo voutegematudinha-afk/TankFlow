@@ -6,7 +6,7 @@ public enum ProductionOrderStatus
     Planned = 1,
     Released = 2,
     InProgress = 3,
-    OnHold = 4,          // Pode ser colocado em hold por NCR crítica
+    OnHold = 4,          // Produção bloqueada por pendência de qualidade
     Completed = 5,
     Cancelled = 6
 }

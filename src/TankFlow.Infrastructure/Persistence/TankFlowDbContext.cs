@@ -22,7 +22,6 @@ public class TankFlowDbContext : DbContext, IApplicationDbContext
 
     public DbSet<ProductionOrder> ProductionOrders => Set<ProductionOrder>();
     public DbSet<Inspection> Inspections => Set<Inspection>();
-    public DbSet<NonConformance> NonConformances => Set<NonConformance>();
     public DbSet<WorkCenter> WorkCenters => Set<WorkCenter>();
     public DbSet<Wps> WpsList => Set<Wps>();
     public DbSet<Pqr> Pqrs => Set<Pqr>();
@@ -81,31 +80,6 @@ public class TankFlowDbContext : DbContext, IApplicationDbContext
             b.Property(x => x.InspectorId).HasMaxLength(50);
             b.Property(x => x.Notes).HasMaxLength(2000);
             b.Property(x => x.FailureDescription).HasMaxLength(2000);
-        });
-
-        // NonConformance
-        modelBuilder.Entity<NonConformance>(b =>
-        {
-            b.ToTable("NonConformances");
-            b.HasKey(x => x.Id);
-            b.Property(x => x.NcrNumber).HasMaxLength(50).IsRequired();
-            b.HasIndex(x => x.NcrNumber).IsUnique();
-            b.Property(x => x.Description).HasMaxLength(2000);
-            b.Property(x => x.RootCause).HasMaxLength(2000);
-            b.Property(x => x.FiveWhys).HasMaxLength(4000);
-            b.Property(x => x.DispositionNotes).HasMaxLength(2000);
-            b.Property(x => x.DetectedBy).HasMaxLength(100);
-            b.Navigation(x => x.Actions).AutoInclude();
-
-            b.OwnsMany(x => x.Actions, a =>
-            {
-                a.ToTable("CorrectiveActions");
-                a.WithOwner().HasForeignKey("NonConformanceId");
-                a.HasKey("Id");
-                a.Property(x => x.Description).HasMaxLength(1000);
-                a.Property(x => x.Responsible).HasMaxLength(100);
-                a.Property(x => x.VerificationNotes).HasMaxLength(2000);
-            });
         });
 
         // WorkCenter

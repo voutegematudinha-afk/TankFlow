@@ -43,7 +43,6 @@ public class InspectionFailedHandler : INotificationHandler<DomainEventNotificat
                 "SYSTEM-SGQ");
         }
 
-        // NCR automatica desativada. A falha de inspeção continua colocando a OP em HOLD.
         await _context.SaveChangesAsync(cancellationToken);
     }
 }
