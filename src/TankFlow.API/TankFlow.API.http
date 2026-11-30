@@ -1,0 +1,6 @@
+@TankFlow.API_HostAddress = http://localhost:5056
+
+GET {{TankFlow.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,154 @@
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.D86D8F54.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\refint\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\TankFlow.Infrastructure.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Infrastructure\obj\Debug\net9.0\ref\TankFlow.Infrastructure.dll

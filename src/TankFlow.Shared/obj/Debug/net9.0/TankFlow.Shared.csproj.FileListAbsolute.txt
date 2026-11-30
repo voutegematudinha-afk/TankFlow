@@ -1,0 +1,84 @@
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\refint\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\ref\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.Shared\obj\Debug\net9.0\TankFlow.4456433E.Up2Date

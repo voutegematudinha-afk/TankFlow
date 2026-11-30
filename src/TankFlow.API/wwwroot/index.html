@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <title>TankFlow MES + QMS</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#3b82f6" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TankFlow" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo polo-logo"><img src="/img-polo-logo-lp.jpg" alt="POLO Equipamentos Industriais" /></div>
+        <div>
+          <strong>POLO · TankFlow</strong>
+          <small>MES + QMS</small>
+        </div>
+      </div>
+      <div id="menuFavorites" class="menu-favorites hidden"><div class="menu-favorites-title">★ Favoritos</div><div id="menuFavoritesItems"></div></div>
+      <nav class="sidebar-nav">
+        <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Produção</div>
+        <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+        <button class="nav-btn" data-view="pendencias">Central de pendências</button>
+        <button class="nav-btn" data-view="operator">Operador</button>
+        <button class="nav-btn" data-view="orders">Ordens de Produção</button>
+        <button class="nav-btn" data-view="completed">OPs Concluídas</button>
+        <button class="nav-btn" data-view="opimage">Painel de OPs</button>
+        <button class="nav-btn" data-view="atrasadas">Relatório de atrasos</button>
+        <button class="nav-btn" data-view="labor">Horas e custos</button>
+        <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Qualidade</div>
+        <button class="nav-btn" data-view="databookdocs">Documentos Data Book</button>
+        <button class="nav-btn" data-view="databooks">Data Books</button>
+        <button type="button" class="nav-btn" data-view="procedures">Procedimentos</button>
+        <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Soldagem & Materiais</div>
+        <button class="nav-btn" data-view="welding">Soldagem</button>
+        <button class="nav-btn" data-view="materials">Materiais</button>
+        <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Manutenção & Calibração</div>
+        <button class="nav-btn" data-view="calibration">Calibração de solda</button>
+        <button class="nav-btn" data-view="maintenance">Manutenção de máquinas</button>
+        <button class="nav-btn" data-view="equipment-calibration">Calibração de equipamentos</button>
+        <button class="nav-btn" data-view="equipment-archive">Equipamentos excluídos</button>
+        <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Sistema</div>
+        <button class="nav-btn" data-view="audit">Auditoria</button>
+        <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
+      </nav>
+      <div class="sidebar-footer">
+        <span id="apiStatus" class="status-dot">●</span> API conectada
+        <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="menu-toggle" type="button" onclick="toggleSidebar()" aria-label="Menu">☰</button>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn" type="button" id="tfSearchBtn" onclick="openGlobalSearch()" title="Busca global (Ctrl+K ou /)" aria-label="Busca global">🔍 Buscar <kbd class="tf-kbd">Ctrl K</kbd></button>
+          <div class="user-chip" id="userChip"></div>
+          <button class="btn" type="button" onclick="exportOrdersCsv()">Exportar OPs</button>
+          <button class="btn admin-only" type="button" onclick="backupDatabase()">Backup</button>
+          <button class="btn admin-only" type="button" onclick="openBackupManager()">Backups / Restaurar</button>
+          <input id="backupRestoreFile" class="admin-only" type="file" accept=".zip,.db" style="display:none" onchange="restoreBackupFile(this)">
+          <button class="btn primary" type="button" onclick="refreshAll()">Atualizar</button>
+          <button class="btn" type="button" id="btnChangePassword" onclick="openChangePassword()">Alterar senha</button>
+          <button class="btn" type="button" onclick="logoutTankFlow()">Sair</button>
+        </div>
+      </header>
+      <div id="readonlyBanner" class="readonly-banner">Modo somente leitura — alterações e exclusões estão bloqueadas.</div>
+      <div id="validityBanner" class="validity-banner"><strong>Atenção:</strong> <span id="validityBannerText">Há validades vencendo ou vencidas.</span></div>
+<!-- DASHBOARD -->
+      <!-- AUDIT / USER ADMIN -->
+      <section id="view-audit" class="view">
+        <div class="panel"><h3>Auditoria global</h3><p class="muted">Registro de ações realizadas no sistema, com usuário, perfil, horário, endpoint e vínculo quando disponível.</p><div class="toolbar-filters"><input id="auditSearch" type="search" placeholder="Filtrar usuário, ação, OP ou endpoint..." oninput="filterAuditLog()" /></div><div id="auditLogList" class="list"></div></div>
+      </section>
+      <section id="view-adminusers" class="view">
+        <div class="panel"><h3>Usuários e perfis de acesso</h3><p class="muted">Admin pode criar usuários, alterar perfil e redefinir senha. Perfis disponíveis: Admin, Qualidade, Operador e Somente leitura.</p><div class="toolbar"><button class="btn primary" onclick="openAdminUserForm()">+ Novo usuário</button></div><div id="adminUsersList" class="list"></div></div>
+      </section>
+      <section id="view-dashboard" class="view active">
+        <div class="dashboard-cockpit-intro"><div><span class="cockpit-kicker">POLO · CONTROLE DE PRODUÇÃO</span><h2>Visão geral da fábrica</h2><p>Prioridades operacionais, prazos e acompanhamento das obras em um só lugar.</p></div><div class="cockpit-live-tag"><span class="cockpit-live-dot"></span> Indicadores operacionais</div></div>
+        <!-- KPIs principais -->
+        <div class="cards" id="dashCards"></div>
+
+        <!-- Obras + Qualidade -->
+        <div class="cards project-cards" id="dashProjectCards"></div>
+        <div class="cards" id="dashQualityCards"></div>
+        <div class="cards" id="dashCostCards"></div>
+
+        <div class="panel" id="dashPendenciasPanel">
+          <h3>Pendências rápidas</h3>
+          <p class="muted">Resumo do que exige atenção agora. Veja tudo em <strong>Central de pendências</strong>.</p>
+          <div id="dashPendenciasStrip" class="list"><div class="list-item">Carregando…</div></div>
+        </div>
+
+        <!-- Resumo visual de progresso -->
+        <div class="panel dash-progress-panel">
+          <h3>Distribuição da produção</h3>
+          <div id="dashProgressBars" class="dash-progress-bars">
+            <div class="list-item">Carregando...</div>
+          </div>
+        </div>
+
+        <!-- Alertas críticos em destaque -->
+        <div class="grid-2">
+          <div class="panel">
+            <h3>OPs atrasadas <span id="dashLateCount" class="alert-count hidden">0</span></h3>
+            <div id="dashAlerts" class="list"></div>
+          </div>
+          <div class="panel">
+            <h3>OPs ativas recentes</h3>
+            <div id="dashOrders" class="list"></div>
+          </div>
+        </div>
+
+        <!-- Equipamentos e validades -->
+        <div class="grid-2">
+          <div class="panel external-equipment-panel">
+            <h3>Equipamentos externos <span id="externalEquipmentCount" class="alert-count hidden">0</span></h3>
+            <p class="muted validity-help">Enviados para manutenção ou calibração fora da fábrica.</p>
+            <div id="dashExternalEquipment" class="list">
+              <div class="list-item">Carregando acompanhamento...</div>
+            </div>
+          </div>
+          <div class="panel validity-panel">
+            <h3>Validades a vencer <span id="validityAlertCount" class="alert-count hidden">0</span></h3>
+            <p class="muted validity-help">Calibração e manutenção com vencimento em até 7 dias ou já vencidas.</p>
+            <div id="dashValidityAlerts" class="list">
+              <div class="list-item">Carregando validades...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPERADOR — chão de fábrica (mobile-first) -->
+      <section id="view-operator" class="view">
+        <div class="operator-shell">
+          <div id="pwaInstallBanner" class="panel pwa-install-banner hidden">
+            <div class="db-summary-line">
+              <div>
+                <strong>Instalar TankFlow no celular</strong>
+                <p class="muted" style="margin:4px 0 0;font-size:12px">Use como app: tela cheia, atalho na home e abertura direta no Operador.</p>
+              </div>
+              <button class="btn primary" type="button" id="pwaInstallBtn" onclick="promptPwaInstall()">Instalar</button>
+            </div>
+          </div>
+          <div class="panel operator-id-panel">
+            <div class="operator-id-row">
+              <div class="form-group" style="flex:1;margin:0">
+                <label>Operador / crachá</label>
+                <input id="operatorNameInput" placeholder="Seu nome ou código" autocomplete="name" />
+              </div>
+              <button class="btn primary" type="button" onclick="saveOperatorIdentity()">Salvar</button>
+            </div>
+            <p class="muted" style="margin-top:8px;font-size:12px">Esse nome fica neste aparelho e é usado nos apontamentos.</p>
+          </div>
+
+          <div class="toolbar-filters">
+            <input type="search" id="operatorSearch" placeholder="Buscar OP, cliente, produto..." oninput="filterOperatorOrders()" />
+            <select id="operatorWorkFilter" onchange="filterOperatorOrders()">
+              <option value="">Todas as obras</option>
+              <option value="PRT">PRT</option>
+              <option value="PRL">PRL</option>
+            </select>
+            <button class="btn" type="button" onclick="loadOperatorFloor()">Atualizar</button>
+          </div>
+
+          <div id="operatorOrderList" class="operator-order-list">
+            <div class="list-item">Carregando OPs...</div>
+          </div>
+
+          <div id="operatorDetail" class="operator-detail hidden"></div>
+        </div>
+      </section>
+
+      
+      <!-- CENTRAL DE PENDÊNCIAS -->
+      <section id="view-pendencias" class="view">
+        <div class="cards" id="pendenciasSummaryCards"></div>
+        <div class="toolbar-filters">
+          <input type="search" id="pendenciasSearch" placeholder="Filtrar pendências..." oninput="filterPendenciasLists()" />
+          <select id="pendenciasWork" onchange="filterPendenciasLists()">
+            <option value="">Todas as obras</option>
+            <option value="PRT">PRT</option>
+            <option value="PRL">PRL</option>
+          </select>
+          <button class="btn" type="button" onclick="loadPendencias()">Atualizar</button>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h3>OPs atrasadas <span id="pendLateBadge" class="alert-count hidden">0</span></h3>
+            <div id="pendLateList" class="list"></div>
+          </div>
+          <div class="panel">
+            <h3>Data Book incompleto <span id="pendDocBadge" class="alert-count hidden">0</span></h3>
+            <div id="pendDocList" class="list"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h3>
+            <div id="pendNcrList" class="list"></div>
+          </div>
+          <div class="panel">
+            <h3>Validades e equipamentos <span id="pendValBadge" class="alert-count hidden">0</span></h3>
+            <div id="pendValList" class="list"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Custo de mão de obra (resumo)</h3>
+          <div id="pendLaborBox" class="list"></div>
+        </div>
+      </section>
+
+<!-- ORDERS -->
+      <section id="view-orders" class="view">
+        <div class="toolbar toolbar-filters">
+          <button class="btn primary" onclick="openCreateOrder()">+ Nova OP</button>
+          <input type="search" id="ordersSearch" placeholder="Buscar OP, cliente, produto..." oninput="filterOrdersTable()" /><select id="ordersWorkFilter" onchange="filterOrdersTable()"><option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select>
+          <select id="ordersStatusFilter" onchange="filterOrdersTable()">
+            <option value="">Todos os status</option>
+            <option value="Não iniciada">Não iniciada</option>
+            <option value="Em andamento">Em andamento</option>
+            <option value="Atrasada">Atrasada</option>
+            <option value="Concluída">Concluída</option>
+          </select>
+        </div>
+        <div class="panel">
+          <table>
+            <thead>
+              <tr>
+                <th>OP</th>
+                <th>Obra</th>
+                <th>Cliente</th>
+                <th class="hide-mobile">Ordem de compra</th>
+                <th class="hide-mobile">Produto</th>
+                <th class="hide-mobile">Início</th>
+                <th>Fim</th>
+                <th>Status da obra</th>
+                <th class="hide-mobile">Ações</th><th class="show-mobile-only">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTable"></tbody>
+          </table>
+        </div>
+        <div id="orderDetail" class="panel hidden"></div>
+      </section>
+
+      <!-- COMPLETED OP DOCUMENT ARCHIVES -->
+      <section id="view-completed" class="view">
+        <div class="panel"><h3>OPs com documentos arquivados</h3><p class="muted">Arquivamentos cumulativos por categoria. Reabrir mantém os documentos anteriores.</p><div id="completedOrdersList" class="list"></div></div>
+      </section>
+
+
+      <!-- OP IMAGE TABLE -->
+      <section id="view-opimage" class="view">
+        <div class="panel">
+          <h3>Painel PCP — Controle de ordens (TV 1920×1080)</h3>
+          <p class="muted">Layout estilo dashboard de PCP para TV. Inclui ordens em andamento, atrasadas e não iniciadas. Concluídas saem do painel. Use <strong>Baixar imagem PNG</strong> para exibir em tela cheia.</p>
+          <div class="toolbar">
+            <button class="btn primary" onclick="loadOpImageBoard()">Atualizar imagem</button>
+            <button class="btn success" onclick="downloadOpImageBoard()">Baixar imagem PNG (1920×1080)</button>
+          </div>
+          <div class="op-image-preview"><canvas id="opImageCanvas"></canvas></div>
+          <div id="opImageBoardInfo" class="muted"></div>
+        </div>
+      </section>
+
+
+      <!-- WELDING MACHINE CALIBRATION REPORTS -->
+      <section id="view-calibration" class="view">
+        <div class="panel"><h3>Relatórios de calibração de máquinas de solda</h3><p class="muted">Cadastre a TAG do equipamento e mantenha seus relatórios/certificados de calibração anexados.</p><div class="toolbar"><button class="btn primary" onclick="addCalibrationEquipment()">+ Cadastrar equipamento (TAG)</button></div><div id="calibrationEquipmentList" class="list"></div></div>
+      </section>
+
+
+      <!-- MACHINE MAINTENANCE -->
+      <section id="view-maintenance" class="view">
+        <div class="panel">
+          <h3>Manutenção de máquinas</h3>
+          <p class="muted">Organize por categoria (ex.: Calandra, Solda, Compressor). Clique na categoria para cadastrar e gerenciar as máquinas (TAG, datas e documentos).</p>
+          <div id="machine-maintenance-breadcrumb" class="asset-breadcrumb hidden">
+            <button class="btn sm" type="button" onclick="backToAssetCategories('machine-maintenance')">← Categorias</button>
+            <strong id="machine-maintenance-category-title"></strong>
+          </div>
+          <div class="toolbar" id="machine-maintenance-cat-toolbar">
+            <button class="btn primary" type="button" onclick="addAssetCategory('machine-maintenance')">+ Nova categoria</button>
+          </div>
+          <div class="toolbar hidden" id="machine-maintenance-item-toolbar">
+            <button class="btn primary" type="button" onclick="addAssetRecord('machine-maintenance')">+ Cadastrar máquina (TAG)</button>
+          </div>
+          <div id="machineMaintenanceList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- EQUIPMENT CALIBRATION -->
+      <section id="view-equipment-calibration" class="view">
+        <div class="panel">
+          <h3>Calibração de equipamentos</h3>
+          <p class="muted">Organize por categoria (ex.: Manômetros, Paquímetros, NDT). Clique na categoria para cadastrar e gerenciar os equipamentos (TAG, validade e certificados).</p>
+          <div id="equipment-calibration-breadcrumb" class="asset-breadcrumb hidden">
+            <button class="btn sm" type="button" onclick="backToAssetCategories('equipment-calibration')">← Categorias</button>
+            <strong id="equipment-calibration-category-title"></strong>
+          </div>
+          <div class="toolbar" id="equipment-calibration-cat-toolbar">
+            <button class="btn primary" type="button" onclick="addAssetCategory('equipment-calibration')">+ Nova categoria</button>
+          </div>
+          <div class="toolbar hidden" id="equipment-calibration-item-toolbar">
+            <button class="btn primary" type="button" onclick="addAssetRecord('equipment-calibration')">+ Cadastrar equipamento (TAG)</button>
+          </div>
+          <div id="equipmentCalibrationList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- ARCHIVED EQUIPMENT -->
+      <section id="view-equipment-archive" class="view">
+        <div class="panel"><h3>Equipamentos excluídos / arquivados</h3><p class="muted">Registros arquivados com motivo, data e responsável. Use Restaurar para voltar à aba original ou Excluir definitivo para apagar de vez (inclui anexos).</p><div id="equipmentArchiveList" class="list">Carregando...</div></div>
+      </section>
+
+      <!-- WELDING -->
+      <section id="view-welding" class="view">
+        <div class="toolbar-filters">
+          <input type="search" id="weldingSearch" placeholder="Buscar OP / soldador..." oninput="filterSectionLists('weldingOrdersList', this.value); filterSectionLists('weldersList', this.value)" />
+        </div>
+        <div class="panel">
+          <h3>Soldadores Qualificados</h3><button class="btn primary sm" onclick="openWelderForm()">+ Cadastrar soldador</button>
+          <div id="weldersList" class="list"></div>
+        </div>
+        <div class="panel"><h3>Soldadores e documentos por OP</h3><div id="weldingOrdersList" class="list"></div></div>
+      </section>
+
+      <!-- MATERIALS -->
+      <section id="view-materials" class="view">
+        <div class="toolbar-filters">
+          <input type="search" id="materialsSearch" placeholder="Buscar OP, produto, cliente..." oninput="filterSectionLists('materialsList', this.value)" />
+        </div>
+        <div class="panel">
+          <h3>Materiais por OP</h3>
+          <div id="materialsList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- DATA BOOK DOCUMENTS -->
+      <section id="view-databookdocs" class="view">
+        <div class="cards" id="databookSummaryCards"></div>
+        <div class="toolbar-filters">
+          <input type="search" id="databookSearch" placeholder="Buscar OP, cliente, produto..." oninput="filterSectionLists('databookDocsList', this.value)" />
+          <select id="databookStatusFilter" onchange="filterDataBookDocsByStatus()">
+            <option value="">Todas as OPs</option>
+            <option value="incomplete">Incompletas</option>
+            <option value="complete">Completas (100%)</option>
+            <option value="empty">Sem documentos</option>
+          </select>
+          <button class="btn" type="button" onclick="loadDataBookDocuments()">Atualizar</button>
+        </div>
+        <div class="panel">
+          <h3>Documentos para Data Book por OP</h3>
+          <p class="muted">Anexe os documentos por pasta. O progresso mostra o que falta. Ao final, baixe o ZIP na ordem documental padrão.</p>
+          <div id="databookDocsList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- DATA BOOKS: VIEW/DOWNLOAD ONLY -->
+      <section id="view-databooks" class="view">
+        <div class="cards" id="databooksReadyCards"></div>
+        <div class="panel">
+          <h3>Data Books prontos</h3>
+          <p class="muted">Download dos Data Books compilados em ZIP. Use a área de Documentos para completar pastas faltantes.</p>
+          <div id="databooksList" class="list"></div>
+        </div>
+      </section>
+
+      <!-- HORAS E CUSTOS DE MÃO DE OBRA -->
+      <section id="view-labor" class="view">
+        <div class="cards" id="laborSummaryCards"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Cadastro mestre · Funções e valores de hora</h3>
+            <p class="muted">Centralize funções e seus valores R$/hora. Ao apontar horas na OP, o sistema usa este cadastro para calcular o custo.</p>
+            <div class="toolbar">
+              <button class="btn primary" type="button" onclick="openLaborRateForm()">+ Função / valor</button>
+              <button class="btn" type="button" onclick="loadLaborRatesUI()">Atualizar</button>
+            </div>
+            <div id="laborRatesList" class="list">Carregando...</div>
+          </div>
+          <div class="panel">
+            <h3>Filtros do relatório</h3>
+            <div class="toolbar-filters" style="flex-direction:column;align-items:stretch">
+              <input type="search" id="laborReportSearch" placeholder="Buscar pessoa, OP, função..." oninput="renderLaborReports()" />
+              <select id="laborReportWork" onchange="renderLaborReports()">
+                <option value="">Todas as obras</option>
+                <option value="PRT">PRT</option>
+                <option value="PRL">PRL</option>
+              </select>
+              <button class="btn primary" type="button" onclick="loadLaborReport()">Atualizar relatório</button>
+              <button class="btn" type="button" onclick="exportLaborCsv()">Exportar CSV</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h3>Horas e custo por pessoa</h3>
+            <div id="laborByPerson" class="list">Carregue o relatório…</div>
+          </div>
+          <div class="panel">
+            <h3>Horas e custo por OP</h3>
+            <div id="laborByOrder" class="list">Carregue o relatório…</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h3>Apontamentos detalhados</h3>
+          <div id="laborDetailList" class="list">Carregue o relatório…</div>
+        </div>
+      </section>
+
+      <section id="view-atrasadas" class="view">
+        <div class="panel">
+          <h3>Relatório de OPs atrasadas</h3>
+          <p class="muted">OPs com data de fim anterior a hoje e ainda não concluídas.</p>
+          <div class="toolbar"><button class="btn primary" onclick="exportAtrasadasCsv()">Exportar CSV</button></div>
+          <div id="atrasadasReport" class="list">Carregando...</div>
+        </div>
+      </section>
+
+      <!-- PROCEDIMENTOS -->
+      <section id="view-procedures" class="view">
+        <div class="panel">
+          <h3>Procedimentos e instruções de trabalho</h3>
+          <p class="muted">Cadastre, anexe e encontre rapidamente procedimentos (IT, PO, WPS de referência, inspeção, NDT, etc.).</p>
+          <div class="toolbar-filters procedures-search-bar">
+            <div class="search-with-icon">
+              <span class="search-icon" aria-hidden="true">🔍</span>
+              <input type="search" id="proceduresSearch" placeholder="Buscar por código, título, categoria ou revisão..." oninput="filterProceduresList()" autocomplete="off" />
+            </div>
+            <select id="proceduresCategoryFilter" onchange="filterProceduresList()">
+              <option value="">Todas as categorias</option>
+              <option value="Soldagem">Soldagem</option>
+              <option value="Inspeção">Inspeção</option>
+              <option value="NDT">NDT</option>
+              <option value="Pintura">Pintura</option>
+              <option value="Montagem">Montagem</option>
+              <option value="Segurança">Segurança</option>
+              <option value="Qualidade">Qualidade</option>
+              <option value="Geral">Geral</option>
+            </select>
+            <select id="proceduresStatusFilter" onchange="filterProceduresList()">
+              <option value="">Todos os status</option>
+              <option value="Vigente">Vigente</option>
+              <option value="Em revisão">Em revisão</option>
+              <option value="Obsoleto">Obsoleto</option>
+            </select>
+            <button class="btn primary" type="button" id="btnNewProcedure" onclick="openProcedureForm()">+ Novo procedimento</button>
+            <button class="btn" type="button" onclick="loadProcedures()">Atualizar</button>
+          </div>
+          <div id="proceduresStats" class="cards" style="margin-bottom:12px"></div>
+          <div id="proceduresList" class="list">Carregando procedimentos…</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal" class="modal hidden">
+    <div class="modal-content" id="modalContent"></div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
+  <div id="globalLoading" onclick="this.classList.remove('show')" title="Clique para fechar se travar"><div class="spinner"></div></div>
+  <div id="loginGate">
+    <div class="login-card">
+      <h1>TankFlow</h1>
+      <p>Entre com usuário e senha para continuar.</p>
+      <div class="form-group">
+        <label>Usuário</label>
+        <input id="loginUser" placeholder="admin ou auditor" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label>Senha</label>
+        <input id="loginPass" type="password" placeholder="••••••••" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()" />
+      </div>
+      <div class="form-actions">
+        <button class="btn primary" style="width:100%" type="button" onclick="doLogin()">Entrar</button>
+      </div>
+      <div class="login-error" id="loginError"></div>
+      <p class="muted" style="margin-top:14px;font-size:12px;line-height:1.5">
+        <strong>Somente leitura:</strong> auditor / leitura
+      </p>
+    </div>
+  </div>
+
+  <!-- TankFlow Frontend modular (v0.3) -->
+  <script src="js/config.js?v=20261125-loginfix3"></script>
+  <script src="js/utils.js?v=20261125-loginfix3"></script>
+  <script src="js/ui.js?v=20261125-loginfix3"></script>
+  <script src="js/auth.js?v=20261125-loginfix3"></script>
+  <script src="js/api.js?v=20261125-loginfix3"></script>
+  <!-- Lógica de negócio (legado organizado) -->
+  <script src="js/app.main.js?v=20261130-dbcheck01"></script>
+  <script src="js/procedures.js?v=20261129-proc01"></script>
+  <script src="js/menu.js?v=20261129-menu01"></script>
+  <script src="js/search.js?v=20261129-search01"></script>
+  <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then((reg) => {
+          try { reg.update(); } catch (_) {}
+        }).catch((err) => console.warn('SW', err));
+      });
+    }
+    // Deep link ?view=operator (e atalhos do PWA)
+    window.addEventListener('load', () => {
+      try {
+        const v = new URLSearchParams(location.search).get('view');
+        if (v) {
+          const open = () => {
+            const btn = document.querySelector('.nav-btn[data-view="' + v + '"]');
+            if (btn) btn.click();
+          };
+          // espera login/sessão
+          setTimeout(open, 400);
+          setTimeout(open, 1200);
+        }
+      } catch (_) {}
+    });
+  </script>
+</body>
+</html>

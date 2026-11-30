@@ -1,0 +1,916 @@
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-bn8b884o6z-bn8b884o6z.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-b3c4a9n26w-b3c4a9n26w.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-b7jkdv1xbr-b7jkdv1xbr.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\users\bruno\desktop\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-ipjockisgq-ipjockisgq.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-dmtxestecu-dmtxestecu.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-k6xs7mdd3y-k6xs7mdd3y.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\as\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-r41pb4z36u-r41pb4z36u.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-tp6w098u56-tp6w098u56.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-k6xs7mdd3y-k6xs7mdd3y.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-vossphj8ep-vossphj8ep.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-saqu0xoa83-saqu0xoa83.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-8fbxhekw4y-8fbxhekw4y.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-3h0lii41yv-3h0lii41yv.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-dbqr047o16-dbqr047o16.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-8fbxhekw4y-8fbxhekw4y.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL - Copia\TankFlow\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-xdpwwn9zvt-xdpwwn9zvt.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-8hqg2k31dj-8hqg2k31dj.gz
+C:\Users\bruno\Desktop\testes\TankFlow - ATUAL\TankFlow\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-mzbb1hgiku-mzbb1hgiku.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.AssemblyReference.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.lib.module.js
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.js
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\HotReload\Microsoft.NET.Sdk.BlazorWeb.HotReload.BrowserTools.Config.js
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.public.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\HotReload\browser-tools-key.private.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\rpswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfoInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.AssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.csproj.CoreCompileInputs.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cs
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\refint\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\appsettings.Development.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\appsettings.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.runtime.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.staticwebassets.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.exe
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.deps.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.runtimeconfig.dev.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.API.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Azure.Core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Azure.Identity.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\FluentValidation.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\MediatR.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\MediatR.Contracts.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.AspNetCore.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Data.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Relational.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.Sqlite.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.EntityFrameworkCore.SqlServer.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Extensions.DependencyModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.OpenApi.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.SqlServer.Server.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.batteries_v2.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.core.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\SQLitePCLRaw.provider.e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.Swagger.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerGen.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\Swashbuckle.AspNetCore.SwaggerUI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.ClientModel.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Configuration.ConfigurationManager.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Memory.Data.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Security.Permissions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Data.SqlClient.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\Microsoft.Win32.SystemEvents.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\browser-wasm\nativeassets\net9.0\e_sqlite3.a
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-armel\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-mips64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-arm64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-musl-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-ppc64le\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-s390x\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x64\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\linux-x86\native\libe_sqlite3.so
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\maccatalyst-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-arm64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\osx-x64\native\libe_sqlite3.dylib
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-arm64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x64\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win-x86\native\e_sqlite3.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\unix\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Drawing.Common.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Runtime.Caching.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\runtimes\win\lib\net6.0\System.Windows.Extensions.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Application.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Infrastructure.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Domain.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\bin\Debug\net9.0\TankFlow.Shared.pdb
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\rjimswa.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\rjsmrazor.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\rjsmcshtml.dswa.cache.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\jsmodules\jsmodules.build.manifest.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\scopedcss\scopedcss.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\scopedcss\bundle\TankFlow.API.styles.css
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\5iyqzr90fa-{0}-tchfgznwy8-tchfgznwy8.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\k5m3rlg8kz-{0}-zywspsh7wl-zywspsh7wl.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\rrp7dzkajl-{0}-v1vy2to33n-v1vy2to33n.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\2gh4g4salm-{0}-ysew0n4kjn-ysew0n4kjn.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.json.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.development.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\staticwebassets.build.endpoints.json
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\swae.build.ex.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.6693DF81.Up2Date
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\TankFlow.API.genruntimeconfig.cache
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\ref\TankFlow.API.dll
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\o8ird4a7dr-{0}-jxot6tjkjm-jxot6tjkjm.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\oha9ydaejo-{0}-nuw16aci52-nuw16aci52.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\l7o37mshnv-{0}-6ckpi27a0d-6ckpi27a0d.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\go3ww0qgvi-{0}-f57oxva9l4-f57oxva9l4.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\wl1aarethx-{0}-l6vwpllske-l6vwpllske.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\1zhqf9k19v-{0}-af77bwzexx-af77bwzexx.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\5bb7fbynte-{0}-1lmhn30e99-1lmhn30e99.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\tw7gvrybno-{0}-x8n703oikz-x8n703oikz.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\cv6j4c2upw-{0}-lxufids5eo-lxufids5eo.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\m13pa555ec-{0}-0nj1xpzeta-0nj1xpzeta.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\efpsr0360h-{0}-h53a44zv0h-h53a44zv0h.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\yvbhbao3k2-{0}-2miqt8497s-2miqt8497s.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\9j0865caa4-{0}-5xs164ex4u-5xs164ex4u.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\jcd48z2fyd-{0}-wgvd9ptdnu-wgvd9ptdnu.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\86r9dq0cz0-{0}-l6624gzejm-l6624gzejm.gz
+C:\Users\bruno\Desktop\testes\TankFlow - Atualizado\src\TankFlow.API\obj\Debug\net9.0\compressed\zzaa8ewx0e-{0}-75gam50nw8-75gam50nw8.gz
