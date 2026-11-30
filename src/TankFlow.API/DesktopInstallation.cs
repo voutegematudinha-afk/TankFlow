@@ -47,6 +47,32 @@ public static class DesktopInstallation
         finally { File.Delete(temporary); }
     }
 
+    public static async Task BackupBeforeUpdateAsync(WebApplicationBuilder builder, string version)
+    {
+        var marker = Path.Combine(builder.Environment.ContentRootPath, "installed-version.txt");
+        if (File.Exists(marker) && (await File.ReadAllTextAsync(marker)).Trim() == version) return;
+        await Endpoints.TankFlowBackupEndpoints.RecoverInterruptedRestoreAsync(builder.Environment, builder.Configuration);
+        var database = Endpoints.TankFlowBackupEndpoints.DatabasePath(builder.Environment, builder.Configuration);
+        if (!File.Exists(database)) return;
+
+        var folder = Endpoints.TankFlowBackupEndpoints.BackupFolder(builder.Environment, builder.Configuration);
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, $"TankFlow_pre_update_{DateTime.UtcNow:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip");
+        await Endpoints.TankFlowBackupEndpoints.CreateBackupArchiveAsync(database,
+            Services.TankFlowStorage.UploadsPath(builder.Environment, builder.Configuration), path);
+        if (!Services.DailyBackupService.HasReadableDatabase(path))
+            throw new IOException("Não foi possível validar o backup antes da atualização.");
+    }
+
+    public static async Task RecordInstalledVersionAsync(string dataDirectory, string version)
+    {
+        var marker = Path.Combine(dataDirectory, "installed-version.txt");
+        if (File.Exists(marker) && (await File.ReadAllTextAsync(marker)).Trim() == version) return;
+        var temporary = marker + ".tmp";
+        await File.WriteAllTextAsync(temporary, version);
+        File.Move(temporary, marker, overwrite: true);
+    }
+
     public static WebApplicationBuilder CreateBuilder(string dataDirectory, string webRoot, int port)
     {
         var root = Path.GetFullPath(dataDirectory);

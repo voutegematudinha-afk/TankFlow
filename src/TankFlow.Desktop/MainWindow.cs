@@ -10,6 +10,7 @@ internal sealed class MainWindow : Form
     // A stable origin keeps the app's browser preferences across restarts.
     private const int LocalPort = 5186;
     private readonly Uri? _server;
+    private readonly string _version = typeof(MainWindow).Assembly.GetName().Version!.ToString(3);
     private readonly string _profile = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TankFlow");
     private readonly CancellationTokenSource _cancel = new();
@@ -23,8 +24,7 @@ internal sealed class MainWindow : Form
     public MainWindow(Uri? server)
     {
         _server = server;
-        var version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
-        Text = server is null ? $"TankFlow {version}" : $"TankFlow {version} — {server.Host}";
+        Text = server is null ? $"TankFlow {_version}" : $"TankFlow {_version} — {server.Host}";
         Icon = Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 550);
@@ -65,8 +65,10 @@ internal sealed class MainWindow : Form
                 if (!File.Exists(Path.Combine(webRoot, "index.html")))
                     throw new FileNotFoundException("A interface do TankFlow não foi instalada.");
                 var builder = DesktopInstallation.CreateBuilder(data, webRoot, LocalPort);
+                await DesktopInstallation.BackupBeforeUpdateAsync(builder, _version);
                 _app = await TankFlowHost.BuildAsync(builder);
                 await _app.StartAsync(_cancel.Token);
+                await DesktopInstallation.RecordInstalledVersionAsync(data, _version);
             }
 
             var web = _view.CoreWebView2;

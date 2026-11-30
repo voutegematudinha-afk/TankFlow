@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using TankFlow.API.Services;
 
 namespace TankFlow.API.Endpoints;
@@ -59,6 +60,10 @@ public static class TankFlowBackupEndpoints
             {
                 await source.OpenAsync(); await destination.OpenAsync();
                 source.BackupDatabase(destination);
+                await using var check = destination.CreateCommand();
+                check.CommandText = "PRAGMA quick_check";
+                if (!string.Equals((string?)await check.ExecuteScalarAsync(), "ok", StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("O snapshot do banco não passou na verificação de integridade.");
             }
             if (File.Exists(partialOutput)) File.Delete(partialOutput);
             using (var zipStream = new FileStream(partialOutput, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
@@ -77,8 +82,7 @@ public static class TankFlowBackupEndpoints
                 await using var metaStream = meta.Open();
                 await JsonSerializer.SerializeAsync(metaStream, new { app = "TankFlow", createdAt = DateTime.UtcNow, includesUploads = Directory.Exists(uploads) });
             }
-            if (File.Exists(output)) File.Delete(output);
-            File.Move(partialOutput, output);
+            File.Move(partialOutput, output, overwrite: true);
         }
         finally
         {
@@ -100,6 +104,28 @@ public static class TankFlowBackupEndpoints
     }
     public static void MapTankFlowBackupEndpoints(this WebApplication app, ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> sessions)
     {
+        app.MapGet("/api/system/status", async (HttpContext ctx, TankFlow.Infrastructure.Persistence.TankFlowDbContext db,
+            IWebHostEnvironment env, IConfiguration config, DailyBackupService daily) =>
+        {
+            var version = typeof(TankFlowHost).Assembly.GetName().Version?.ToString(3);
+            ctx.Response.Headers.CacheControl = "no-store";
+            if (!IsAdmin(ctx, sessions, out _)) return Results.Ok(new { version, api = true });
+            var folder = BackupFolder(env, config);
+            FileInfo? latest = Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, "TankFlow_*.zip")
+                    .Select(path => new FileInfo(path)).OrderByDescending(file => file.LastWriteTimeUtc)
+                    .FirstOrDefault(file => DailyBackupService.HasReadableDatabase(file.FullName))
+                : null;
+            var marker = Path.Combine(env.ContentRootPath, "installed-version.txt");
+            return Results.Ok(new
+            {
+                version, api = true, updatedAt = File.Exists(marker) ? File.GetLastWriteTimeUtc(marker) : (DateTime?)null,
+                database = await db.Database.CanConnectAsync(ctx.RequestAborted),
+                backupEnabled = config.GetValue("Backup:DailyEnabled", true) && db.Database.IsSqlite(),
+                backupTime = config["Backup:DailyAt"], lastBackup = latest?.LastWriteTimeUtc,
+                lastBackupFailure = daily.LastFailedAt
+            });
+        });
         app.MapGet("/api/backup/download/{name}", (string name, HttpContext ctx, IWebHostEnvironment env, IConfiguration config) =>
         {
             if (!IsAdmin(ctx, sessions, out _)) return (IResult)Results.Json(new { message = "Acesso restrito ao Admin." }, statusCode: 403);
@@ -123,14 +149,14 @@ public static class TankFlowBackupEndpoints
             if (!string.Equals(config["Database:Provider"] ?? "Sqlite", "Sqlite", StringComparison.OrdinalIgnoreCase)) return (IResult)Results.BadRequest("Backup nesta versão suporta SQLite.");
             var db = DatabasePath(env, config); if (string.IsNullOrEmpty(db) || !File.Exists(db)) return (IResult)Results.NotFound("Banco de dados não encontrado.");
             var dir = BackupFolder(env, config); Directory.CreateDirectory(dir);
-            var name = $"TankFlow_backup_{DateTime.Now:yyyyMMdd_HHmmss}.zip"; var path = Path.Combine(dir, name);
+            var name = $"TankFlow_backup_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip"; var path = Path.Combine(dir, name);
             var uploads = TankFlowStorage.UploadsPath(env, config);
             await CreateBackupArchiveAsync(db, uploads, path);
             try { await RecordAuditAsync(db, backupUser, "backup_created", "Backup completo (banco + anexos) criado: " + name); }
             catch { /* Backup válido não deve ser reportado como falha por indisponibilidade de auditoria. */ }
             var retention = Math.Clamp(config.GetValue("Backup:Retention", 30), 1, 1000);
             foreach (var old in Directory.GetFiles(dir, "TankFlow_backup_*.zip").OrderByDescending(File.GetLastWriteTimeUtc).Skip(retention)) { try { File.Delete(old); } catch { } }
-            return (IResult)Results.File(await File.ReadAllBytesAsync(path), "application/zip", name);
+            return (IResult)Results.File(path, "application/zip", name);
         }).DisableAntiforgery();
         app.MapPost("/api/backup/restore", async (HttpContext ctx, IFormFile backup, IWebHostEnvironment env, IConfiguration config, RestoreGate restoreGate) =>
         {
@@ -182,7 +208,12 @@ public static class TankFlowBackupEndpoints
                 catch { /* A restauração já concluída não deve ser relatada como falha de auditoria. */ }
                 return (IResult)Results.Ok(new { message = "Banco restaurado. Backup anterior criado automaticamente.", restoredBy = user, preRestoreBackup = Path.GetFileName(pre) });
             }
-            catch (Exception ex) { return (IResult)Results.Problem("Falha ao restaurar backup: " + ex.Message); }
+            catch (Exception ex)
+            {
+                app.Logger.LogError(ex, "Falha ao restaurar backup. Referência {TraceId}", ctx.TraceIdentifier);
+                return (IResult)Results.Problem(title: "Falha ao restaurar o backup.",
+                    extensions: new Dictionary<string, object?> { ["reference"] = ctx.TraceIdentifier });
+            }
             finally { try { archive?.Dispose(); } catch { } try { Directory.Delete(temp, true); } catch { } }
         }).DisableAntiforgery();
     }

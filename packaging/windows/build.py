@@ -1,6 +1,8 @@
 """Build the Windows installer and portable archive with the .NET 10 SDK and NSIS."""
 
 import argparse
+import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -33,6 +35,15 @@ def package(destination: Path) -> None:
         for name in expected:
             if not (payload / name).is_file():
                 raise RuntimeError(f"Arquivo obrigatório ausente: {name}")
+        libraries = json.loads((payload / "TankFlow.deps.json").read_text(encoding="utf-8"))["libraries"]
+        version = next((name.split("/", 1)[1] for name in libraries if name.startswith("TankFlow/")), "")
+        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or f"TankFlow.API/{version}" not in libraries:
+            raise RuntimeError("Versões do executável e da API são incompatíveis.")
+        frontend = payload / "wwwroot" / "js" / "factory-overview.js"
+        index = payload / "wwwroot" / "index.html"
+        if (f"const version = '{version}';" not in frontend.read_text(encoding="utf-8")
+                or f"factory-overview.js?v={version}" not in index.read_text(encoding="utf-8")):
+            raise RuntimeError("Versão da interface incompatível com o executável.")
         files = sorted(p for p in payload.rglob("*") if p.is_file())
         private = {"uploads", "backups", "data"}
         for path in files:
@@ -53,7 +64,8 @@ def package(destination: Path) -> None:
         prefix = "/D" if os.name == "nt" else "-D"
         subprocess.run([
             "makensis", prefix + f"PAYLOAD={payload}", prefix + f"SETUP={destination / 'TankFlow-Setup-x64.exe'}",
-            prefix + f"APP_ICON={PROJECT.parent / 'TankFlow.ico'}", str(HERE / "TankFlow.nsi"),
+            prefix + f"APP_ICON={PROJECT.parent / 'TankFlow.ico'}", prefix + f"APP_VERSION={version}",
+            str(HERE / "TankFlow.nsi"),
         ], cwd=ROOT, check=True)
 
 

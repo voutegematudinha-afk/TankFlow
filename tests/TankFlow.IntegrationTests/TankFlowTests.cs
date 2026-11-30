@@ -451,6 +451,130 @@ public sealed class TankFlowTests : IDisposable
         Assert.Equal(1L, await query.ExecuteScalarAsync());
     }
 
+    [Fact]
+    public async Task CreatingOrderAndPlanningCommitsTogether()
+    {
+        await Login();
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var statement = connection.CreateCommand();
+        statement.CommandText = "CREATE TRIGGER reject_test_plan BEFORE INSERT ON TankFlowCustomRecords WHEN NEW.RecordType='order-meta' BEGIN SELECT RAISE(ABORT, 'failed plan'); END;";
+        await statement.ExecuteNonQueryAsync();
+        var order = new { orderNumber = "OP-PLANO", productId = Guid.NewGuid(), productCode = "TQ", productDescription = "Teste",
+            quantity = 1, plan = new { dateStart = "2026-12-01", dateEnd = "2026-12-10", projectWork = "PRL" } };
+        using var failed = await _client.PostAsJsonAsync("/api/production-orders", order);
+        Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        Assert.Empty((await GetJson("/api/production-orders")).EnumerateArray());
+        statement.CommandText = "DROP TRIGGER reject_test_plan;";
+        await statement.ExecuteNonQueryAsync();
+        using var created = await _client.PostAsJsonAsync("/api/production-orders", order);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var saved = Assert.Single((await GetJson("/api/production-orders")).EnumerateArray());
+        Assert.Equal("PRL", saved.GetProperty("projectWork").GetString());
+        Assert.Equal("2026-12-10", saved.GetProperty("dateEnd").GetString());
+    }
+
+    [Fact]
+    public async Task FailedOrderDeletionRollsBackLinkedRecordsAndKeepsAttachments()
+    {
+        await Login();
+        var id = await CreateOrder();
+        var metadataId = Guid.NewGuid();
+        await Post("/api/custom-records/order-meta", new {id = metadataId, parentId = id, projectWork = "PRL"});
+        using var form = new MultipartFormDataContent { { new StringContent("documento sintético"), "file", "doc.txt" } };
+        using var upload = await _client.PostAsync($"/api/attachments/databook-docs/{id}/indice", form);
+        upload.EnsureSuccessStatusCode();
+        var attachment = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var statement = connection.CreateCommand();
+        statement.CommandText = "CREATE TRIGGER prevent_test_delete BEFORE DELETE ON ProductionOrders BEGIN SELECT RAISE(ABORT, 'fail after child removal'); END;";
+        await statement.ExecuteNonQueryAsync();
+
+        using var failed = await _client.DeleteAsync($"/api/production-orders/{id}");
+        Assert.Equal(HttpStatusCode.InternalServerError, failed.StatusCode);
+        var problem = await failed.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(problem.TryGetProperty("reference", out _));
+        Assert.DoesNotContain("fail after child removal", problem.GetRawText());
+        Assert.Equal("documento sintético", await _client.GetStringAsync(attachment));
+        Assert.Equal("PRL", (await GetJson($"/api/production-orders/{id}")).GetProperty("customMetadata").GetProperty("projectWork").GetString());
+
+        statement.CommandText = "DROP TRIGGER prevent_test_delete;";
+        await statement.ExecuteNonQueryAsync();
+        using var deleted = await _client.DeleteAsync($"/api/production-orders/{id}");
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(attachment)).StatusCode);
+    }
+
+    [Fact]
+    public async Task DataBookCoverageAndZipAgreeOnLinkedAndMissingPhysicalFiles()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var material = Guid.NewGuid();
+        await Post("/api/custom-records/order-material", new {id = material, parentId = order, materialName = "Chapa teste", heatNumber = "HT-001"});
+        using var manual = new MultipartFormDataContent { { new StringContent("índice"), "file", "indice.txt" } };
+        using var linked = new MultipartFormDataContent { { new StringContent("certificado"), "file", "certificado.txt" } };
+        using var a = await _client.PostAsync($"/api/attachments/databook-docs/{order}/indice", manual);
+        using var b = await _client.PostAsync($"/api/attachments/material/{material}/certificado", linked);
+        a.EnsureSuccessStatusCode(); b.EnsureSuccessStatusCode();
+
+        var coverage = (await GetJson("/api/databook-documents/coverage")).GetProperty(order.ToString());
+        Assert.Contains(coverage.EnumerateArray(), c => c.GetString() == "certificados-materiais");
+        Assert.Contains(coverage.EnumerateArray(), c => c.GetString() == "indice");
+        var path = $"/api/databook-documents/{order}/zip?categories=indice%2Ccertificados-materiais";
+        using (var zip = new ZipArchive(new MemoryStream(await _client.GetByteArrayAsync(path)), ZipArchiveMode.Read))
+            Assert.NotNull(zip.GetEntry("01 - CERTIFICADOS DE MATERIAIS/certificado.txt"));
+        var linkedFile = Path.GetFileName((await b.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString())!;
+        File.Delete(Path.Combine(_app.Folder, "wwwroot", "uploads", linkedFile));
+        var remaining = (await GetJson("/api/databook-documents/coverage")).GetProperty(order.ToString());
+        Assert.Equal("indice", Assert.Single(remaining.EnumerateArray()).GetString());
+        using var after = new ZipArchive(new MemoryStream(await _client.GetByteArrayAsync(path)), ZipArchiveMode.Read);
+        Assert.Null(after.GetEntry("01 - CERTIFICADOS DE MATERIAIS/certificado.txt"));
+    }
+
+    [Fact]
+    public async Task MissingApiRouteUsesJsonAndSystemStatusRequiresAuthentication()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/system/status")).StatusCode);
+        await Login();
+        using var missing = await _client.GetAsync("/api/rota-inexistente");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Equal("application/json", missing.Content.Headers.ContentType!.MediaType);
+        var status = await GetJson("/api/system/status");
+        Assert.True(status.GetProperty("database").GetBoolean());
+        Assert.False(status.GetProperty("backupEnabled").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, status.GetProperty("lastBackup").ValueKind);
+    }
+
+    [Fact]
+    public async Task ReadOnlyUserCannotAccessBackupOrChangeOrders()
+    {
+        using var login = await _client.PostAsJsonAsync("/api/auth/login", new { username = "consulta", password = TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        var session = await login.Content.ReadFromJsonAsync<JsonElement>();
+        _client.DefaultRequestHeaders.Add("X-TankFlow-Session", session.GetProperty("token").GetString());
+        var status = await GetJson("/api/system/status");
+        Assert.True(status.GetProperty("api").GetBoolean());
+        Assert.False(status.TryGetProperty("database", out _));
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.GetAsync("/api/backup/list")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await _client.PostAsJsonAsync("/api/production-orders", new { })).StatusCode);
+    }
+
+    [Fact]
+    public async Task OrderListRetainsLatestMetadataAndOperationCounts()
+    {
+        await Login();
+        var a = await CreateOrder();
+        var b = await CreateOrder();
+        await Post("/api/custom-records/order-meta", new { id = Guid.NewGuid(), parentId = a, projectWork = "PRT" });
+        await Post("/api/custom-records/order-meta", new { id = Guid.NewGuid(), parentId = a, projectWork = "PRL" });
+        var entries = (await GetJson("/api/production-orders")).EnumerateArray().ToDictionary(order => order.GetProperty("id").GetGuid());
+        Assert.Equal("PRL", entries[a].GetProperty("projectWork").GetString());
+        Assert.Equal(6, entries[a].GetProperty("operations").GetInt32());
+        Assert.Equal(JsonValueKind.Null, entries[b].GetProperty("projectWork").ValueKind);
+    }
+
     public void Dispose() { _client.Dispose(); _app.Dispose(); }
 
     private sealed class TestApp : WebApplicationFactory<Program>
@@ -477,7 +601,9 @@ public sealed class TankFlowTests : IDisposable
             {
                 ["Database:Provider"] = "Sqlite", ["Database:Sqlite"] = $"Data Source={Path.Combine(_folder, "test.db")}",
                 ["Backup:DailyEnabled"] = "false", ["Auth:Users:0:Username"] = "teste", ["Auth:Users:0:Password"] = encodedPassword,
-                ["Auth:Users:0:Role"] = "Admin"
+                ["Auth:Users:0:Role"] = "Admin",
+                ["Auth:Users:1:Username"] = "consulta", ["Auth:Users:1:Password"] = encodedPassword,
+                ["Auth:Users:1:Role"] = "Somente leitura"
             }));
             builder.ConfigureServices(services =>
             {

@@ -1,9 +1,9 @@
 /* TankFlow service worker — shell offline + cache de assets estáticos */
-const CACHE = 'tankflow-painel-ops-32-20261130';
+const CACHE = 'tankflow-0.4.0';
 const ASSETS = [
   '/',
   '/index.html',
-  '/styles.css',
+  '/styles.css?v=0.4.0',
   '/app.js',
   '/manifest.webmanifest',
   '/icon-192.png',
@@ -14,7 +14,8 @@ const ASSETS = [
   '/js/ui.js',
   '/js/auth.js',
   '/js/api.js',
-  '/js/app.main.js?v=20261130-painel-ops-32'
+  '/js/app.main.js?v=0.4.0',
+  '/js/factory-overview.js?v=0.4.0'
 ];
 
 self.addEventListener('install', (e) => {

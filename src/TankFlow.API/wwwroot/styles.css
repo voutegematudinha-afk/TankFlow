@@ -1907,3 +1907,33 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .db-check-label{font-size:12.5px;font-weight:600;line-height:1.25;}
 .db-check-tile small{color:var(--muted);font-size:11px;}
 .db-check-flash{outline:2px solid var(--primary);outline-offset:2px;}
+
+/* Operational overview */
+.factory-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.factory-card { min-height: 88px; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
+.factory-card .label { display: block; }
+.factory-card:hover, .factory-card:focus-visible { border-color: var(--accent, #ed782a); }
+#factoryDashboard h3 { margin: 18px 0 8px; }
+.factory-tabs { flex-wrap: wrap; margin: 12px 0; }
+.factory-task { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 18px; padding: 13px 10px; border-bottom: 1px solid var(--border); }
+.factory-task.critical { border-inline-start: 3px solid #fb796c; }
+.factory-task p { margin: 4px 0; overflow-wrap: anywhere; }
+.factory-task-action { flex: 0 0 auto; display: flex; align-items: end; flex-direction: column; gap: 6px; }
+.factory-due { color: var(--muted); font-size: 12px; }
+.factory-warning { padding: 12px; border: 1px solid #c2802e; border-radius: 8px; }
+.factory-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 12px; }
+.factory-status div { border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.factory-status dt { color: var(--muted); }
+.factory-status dd { margin: 4px 0 0; font-weight: 700; }
+.factory-op-links { margin: 12px 0; }
+#view-operator button, #view-operator input, #view-operator select { min-height: 42px; }
+@media (max-width: 640px) {
+  .factory-task { flex-wrap: wrap; }
+  .factory-task-action { align-items: center; flex-direction: row; flex-wrap: wrap; }
+}
+
+.factory-card.critical { border-color: #a95b53; }
+.factory-meter { display: grid; grid-template-columns: minmax(95px, 140px) 1fr 34px; gap: 10px; align-items: center; margin: 6px 0; }
+.factory-meter meter { width: 100%; accent-color: #5897e2; }
+.factory-meter .blocked { accent-color: #fb796c; }
+.factory-meter .waiting { accent-color: #e5b85d; }

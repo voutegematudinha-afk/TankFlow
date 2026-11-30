@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Storage;
 using TankFlow.Application.Common.Interfaces;
 using TankFlow.Domain.Materials;
@@ -181,27 +182,32 @@ public class TankFlowDbContext : DbContext, IApplicationDbContext
             b.Property(x => x.GeneratedBy).HasMaxLength(100);
             b.Property(x => x.Status).HasMaxLength(20);
             b.Property(x => x.FilePath).HasMaxLength(500);
+            // Keep the persisted representation, but track additions to an already loaded list.
+            var listComparer = new ValueComparer<List<string>>(
+                (left, right) => left == right || (left != null && right != null && left.SequenceEqual(right)),
+                list => list.Aggregate(0, (hash, value) => HashCode.Combine(hash, value)),
+                list => list.ToList());
             b.Property(x => x.MaterialCertificates).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.WpsUsed).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.Welders).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.NdtReports).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.InspectionReports).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.HydrostaticTest).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
             b.Property(x => x.NonConformances).HasConversion(
                 v => string.Join("||", v),
-                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
+                v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList(), listComparer);
         });
     }
 

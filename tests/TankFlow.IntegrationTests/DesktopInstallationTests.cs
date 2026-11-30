@@ -13,6 +13,71 @@ namespace TankFlow.IntegrationTests;
 public sealed class DesktopInstallationTests
 {
     [Fact]
+    public async Task OptionalDailyMirrorCopiesTheValidatedLocalBackup()
+    {
+        var root = Directory.CreateTempSubdirectory("tankflow-mirror-test-").FullName;
+        try
+        {
+            var data = Directory.CreateDirectory(Path.Combine(root, "data")).FullName;
+            var web = Directory.CreateDirectory(Path.Combine(root, "wwwroot")).FullName;
+            var mirror = Path.Combine(root, "copia");
+            var builder = DesktopInstallation.CreateBuilder(data, web, 0);
+            builder.Configuration["Backup:MirrorFolder"] = mirror;
+            await using var app = await TankFlowHost.BuildAsync(builder);
+            await app.StartAsync();
+            var name = $"TankFlow_daily_{DateTime.Now:yyyyMMdd}.zip";
+            var copy = Path.Combine(mirror, name);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!File.Exists(copy)) await Task.Delay(30, timeout.Token);
+            Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(data, "backups", name)), await File.ReadAllBytesAsync(copy));
+            using var archive = ZipFile.OpenRead(copy);
+            Assert.NotNull(archive.GetEntry("database/tankflow.db"));
+            await app.StopAsync();
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ExistingInstallationBacksUpOnceBeforeNewVersionIsRecorded()
+    {
+        var root = Directory.CreateTempSubdirectory("tankflow-update-test-").FullName;
+        try
+        {
+            var data = Directory.CreateDirectory(Path.Combine(root, "data")).FullName;
+            var web = Directory.CreateDirectory(Path.Combine(root, "wwwroot")).FullName;
+            var builder = DesktopInstallation.CreateBuilder(data, web, 0);
+            await DesktopInstallation.BackupBeforeUpdateAsync(builder, "0.4.0");
+            Assert.False(Directory.Exists(Path.Combine(data, "backups")));
+            await using (var db = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Combine(data,"tankflow.db")};Pooling=False"))
+            {
+                await db.OpenAsync();
+                await using var statement = db.CreateCommand();
+                statement.CommandText = "CREATE TABLE demo (Id TEXT); INSERT INTO demo VALUES ('registro preservado');";
+                await statement.ExecuteNonQueryAsync();
+            }
+            var uploads = Directory.CreateDirectory(Path.Combine(data, "uploads")).FullName;
+            await File.WriteAllTextAsync(Path.Combine(uploads, "demo.txt"), "anexo preservado");
+            await DesktopInstallation.BackupBeforeUpdateAsync(builder, "0.4.0");
+            var folder = Path.Combine(data, "backups");
+            var file = Assert.Single(Directory.GetFiles(folder, "TankFlow_pre_update_*.zip"));
+            using (var zip = ZipFile.OpenRead(file))
+            {
+                Assert.NotNull(zip.GetEntry("database/tankflow.db"));
+                Assert.NotNull(zip.GetEntry("uploads/demo.txt"));
+            }
+            Assert.False(File.Exists(Path.Combine(data,"installed-version.txt")));
+            await DesktopInstallation.RecordInstalledVersionAsync(data, "0.4.0");
+            await DesktopInstallation.BackupBeforeUpdateAsync(builder, "0.4.0");
+            Assert.Single(Directory.GetFiles(folder, "*.zip"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
     public async Task DesktopUsesLoopbackAndKeepsAccountDatabaseAndAttachmentsOutsideInstallation()
     {
         var root = Directory.CreateTempSubdirectory("tankflow-desktop-test-").FullName;

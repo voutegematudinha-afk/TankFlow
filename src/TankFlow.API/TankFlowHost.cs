@@ -13,7 +13,8 @@ public static class TankFlowHost
     public static async Task<WebApplication> BuildAsync(WebApplicationBuilder builder)
     {
         builder.Services.AddSingleton<RestoreGate>();
-        builder.Services.AddHostedService<DailyBackupService>();
+        builder.Services.AddSingleton<DailyBackupService>();
+        builder.Services.AddHostedService(sp => sp.GetRequiredService<DailyBackupService>());
 
         builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
 
@@ -51,6 +52,21 @@ public static class TankFlowHost
         // Uma restauração interrompida precisa ser revertida antes de aceitar requisições.
         await TankFlowBackupEndpoints.RecoverInterruptedRestoreAsync(app.Environment, app.Configuration);
         var restoreGate = app.Services.GetRequiredService<RestoreGate>();
+        app.Use(async (context, next) =>
+        {
+            try { await next(); }
+            catch (Exception ex) when (context.Request.Path.StartsWithSegments("/api")
+                && !context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested
+                && ex is not BadHttpRequestException)
+            {
+                app.Logger.LogError(ex, "Falha na API do TankFlow. Referência {TraceId}", context.TraceIdentifier);
+                context.Response.Clear();
+                await Results.Problem(title: "Não foi possível concluir a operação.",
+                    detail: "Se o erro persistir, informe a referência ao suporte.",
+                    extensions: new Dictionary<string, object?> { ["reference"] = context.TraceIdentifier })
+                    .ExecuteAsync(context);
+            }
+        });
         app.Use(async (context, next) =>
         {
             if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
@@ -178,6 +194,8 @@ public static class TankFlowHost
             db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS TankFlowAttachments (Id TEXT PRIMARY KEY, ParentType TEXT NOT NULL, ParentId TEXT NOT NULL, Category TEXT NOT NULL, FileName TEXT NOT NULL, StoredName TEXT NOT NULL, ContentType TEXT, UploadedAt TEXT NOT NULL)");
             if (db.Database.IsSqlite())
             {
+                db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS IX_CustomRecords_Type_Parent_Updated ON TankFlowCustomRecords (RecordType, ParentId, UpdatedAt DESC)");
+                db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS IX_Attachments_Type_Parent_Category ON TankFlowAttachments (ParentType, ParentId, Category)");
                 var path = TankFlowBackupEndpoints.DatabasePath(app.Environment, app.Configuration);
                 if (!string.IsNullOrWhiteSpace(path)) await SqliteSchemaUpgrader.ApplyAsync(path);
             }

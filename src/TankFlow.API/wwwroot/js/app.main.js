@@ -212,8 +212,59 @@ function enhanceAttachmentLinks(root){
     }
   });
 }
-function filterOrdersTable(){const q=(document.getElementById('ordersSearch')?.value||'').toLowerCase().trim();const st=document.getElementById('ordersStatusFilter')?.value||'',work=document.getElementById('ordersWorkFilter')?.value||'';document.querySelectorAll('#ordersTable tr').forEach(tr=>{const text=tr.textContent.toLowerCase();const statusCell=tr.querySelector('td:nth-child(8)')?.textContent||'';const workCell=tr.querySelector('td:nth-child(2)')?.textContent.trim()||'';const matchQ=!q||text.includes(q);const matchS=!st||statusCell.includes(st);const matchW=!work||workCell===work;tr.style.display=matchQ&&matchS&&matchW?'':'none';});}
-async function exportOrdersCsv(){try{setLoading(true);const orders=await api('/api/production-orders');const rows=[['OP','Obra','Cliente','OC','Produto','Inicio','Fim','Status']];for(const o of orders){const today=new Date(new Date().toDateString());const start=o.dateStart?new Date(o.dateStart+'T00:00:00'):null;const end=o.dateEnd?new Date(o.dateEnd+'T00:00:00'):null;let st='Em andamento';if(o.status==='Completed')st='Concluída';else if(start&&start>today)st='Não iniciada';else if(end&&end<today)st='Atrasada';rows.push([o.orderNumber||'',o.projectWork||'',o.customerName||'',o.purchaseOrder||'',o.productDescription||o.productCode||'',o.dateStart||'',o.dateEnd||'',st]);}const csv=rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`TankFlow_OPs_${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);toast('CSV exportado');logAudit('export_csv',null,'Lista de OPs');}catch(e){toast(e.message,false);}finally{setLoading(false);}}
+let orderListSnapshot = [];
+let orderListPage = 0;
+let orderListLoad = 0;
+const orderListPageSize = 30;
+function filterOrdersTable(reset = true){
+  const host = document.getElementById('ordersTable');
+  const pages = document.getElementById('orderListPages');
+  if (!host || !pages || host.dataset.ready !== 'true') return;
+  if (reset) orderListPage = 0;
+  const q = document.getElementById('ordersSearch')?.value.toLowerCase().trim() || '';
+  const status = document.getElementById('ordersStatusFilter')?.value || '';
+  const work = document.getElementById('ordersWorkFilter')?.value || '';
+  const results = orderListSnapshot.filter(({order:o, state, late, search}) =>
+    (!status || (status === 'Atrasada' ? late : status === state))
+    && (!work || o.projectWork === work) && (!q || search.includes(q)));
+  const pageCount = Math.max(1, Math.ceil(results.length / orderListPageSize));
+  orderListPage = Math.max(0, Math.min(orderListPage, pageCount - 1));
+  host.innerHTML = results.slice(orderListPage * orderListPageSize, (orderListPage+1) * orderListPageSize)
+    .map(renderOrderRow).join('') || '<tr><td colspan="9">Nenhuma OP para estes filtros.</td></tr>';
+  pages.innerHTML = pageCount > 1 ? `<button class="btn" type="button" onclick="moveOrderPage(-1)" ${orderListPage === 0 ? 'disabled' : ''}>Anterior</button>
+    <span>Página ${orderListPage + 1} de ${pageCount} · ${results.length} OPs</span>
+    <button class="btn" type="button" onclick="moveOrderPage(1)" ${orderListPage+1 === pageCount ? 'disabled' : ''}>Próxima</button>` : '';
+}
+function moveOrderPage(delta){
+  orderListPage += delta;
+  filterOrdersTable(false);
+}
+async function exportOrdersCsv(){
+  try{
+    setLoading(true);
+    const orders = await api('/api/production-orders');
+    const today = localDateKey();
+    const rows = [['OP','Obra','Cliente','OC','Produto','Início','Fim','Status','Prazo']];
+    for (const o of orders) {
+      const {state, late} = factoryOverview.orderState(o,today);
+      rows.push([o.orderNumber,o.projectWork,o.customerName,o.purchaseOrder,o.productDescription || o.productCode,o.dateStart,o.dateEnd,state,late?'Atrasada':'']);
+    }
+    const cell = value => {
+      const text = String(value ?? '');
+      const safe = /^[=+@\-\t\r\n]/.test(text) ? "'" + text : text;
+      return '"' + safe.replaceAll('"', '""') + '"';
+    };
+    const url = URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `TankFlow_OPs_${today}.csv`;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 60000);
+    toast('CSV exportado');
+    logAudit('export_csv',null,'Lista de OPs');
+  } catch(e){ toast(e.message,false); }
+  finally { setLoading(false); }
+}
 async function backupDatabase(){try{setLoading(true);const session=getSession()||{};const res=await fetch('/api/backup/create',{method:'POST',headers:{'X-TankFlow-Session':session.token||''}});if(!res.ok)throw new Error(await res.text()||'Falha ao criar backup');const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(res.headers.get('Content-Disposition')||'').split('filename=')[1]?.replaceAll('"','')||`TankFlow_backup_${new Date().toISOString().slice(0,10)}.zip`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('Backup completo (banco + anexos) criado');}catch(e){toast(e.message,false);}finally{setLoading(false);}}
 async function openBackupManager(){try{setLoading(true);const backups=await api('/api/backup/list');const host=document.getElementById('modalContent');if(!host)return;host.innerHTML=`<h2>Backups do TankFlow</h2><p class="muted">Backups gerados pelo TankFlow incluem o banco e os arquivos anexos.</p><div class="list">${(backups||[]).map(b=>`<div class="list-item"><div><strong>${escapeAssetText(b.name)}</strong><span>${(b.size/1048576).toFixed(2)} MB · ${formatDateTime(b.createdAt)}</span></div><button class="btn sm" onclick="downloadTankFlowBackup('${encodeURIComponent(b.name)}')">Baixar</button></div>`).join('')||emptyState('Nenhum backup salvo','Crie um backup usando o botão Backup.')}</div><div class="form-actions"><button class="btn" onclick="document.getElementById('backupRestoreFile').click()">Restaurar arquivo ZIP ou DB</button><button class="btn primary" onclick="closeModal()">Fechar</button></div>`;document.getElementById('modal')?.classList.remove('hidden');}catch(e){toast(e.message||'Erro ao listar backups',false);}finally{setLoading(false);}}
 async function downloadTankFlowBackup(encodedName){try{const session=getSession()||{};const name=decodeURIComponent(encodedName);const res=await fetch('/api/backup/download/'+encodeURIComponent(name),{headers:{'X-TankFlow-Session':session.token||''}});if(!res.ok)throw new Error(await res.text()||'Falha ao baixar backup');const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);}catch(e){toast(e.message,false);}}
@@ -242,7 +293,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click
 function toast(msg, ok = true) { const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${ok?'ok':'err'}`;setTimeout(()=>t.classList.add('hidden'),3500); }
 async function api(path,options={}, responseType='json') {
 const mth=String((options&&options.method)||'GET').toUpperCase();if(!clientRoleCanWrite(path,mth)){toast('Seu perfil não possui permissão para esta alteração.',false);throw new Error('Permissão insuficiente');}
- const session=getSession()||{};const headers={'Content-Type':'application/json',...(options.headers||{})};if(session.token)headers['X-TankFlow-Session']=session.token;const res=await fetch(`${API}${path}`,{...options,headers});if(res.status===401&&path!=='/api/auth/login'){clearSession();document.getElementById('loginGate')?.classList.remove('hidden');}if(!res.ok){const raw=await res.text();let msg=raw||res.statusText;try{const j=JSON.parse(raw);msg=j.message||j.Message||j.title||raw;}catch{}throw new Error(`${res.status}: ${msg}`);}if(responseType==='raw')return res;if(res.status===204)return null;return res.json(); }
+ const session=getSession()||{};const headers={'Content-Type':'application/json',...(options.headers||{})};if(session.token)headers['X-TankFlow-Session']=session.token;const res=await fetch(`${API}${path}`,{...options,headers});if(res.status===401&&path!=='/api/auth/login'){clearSession();document.getElementById('loginGate')?.classList.remove('hidden');}if(!res.ok){const raw=await res.text();let msg=raw||res.statusText;try{const j=JSON.parse(raw);msg=j.message||j.Message||(j.reference ? `${j.title} Referência: ${j.reference}.` : j.title)||raw;}catch{}throw new Error(`${res.status}: ${msg}`);}if(responseType==='raw')return res;if(res.status===204)return null;return res.json(); }
 function badge(status){return `<span class="badge ${status}">${status}</span>`;}
 function datePt(date){return date?new Date(String(date).length===10?date+'T00:00:00':date).toLocaleDateString('pt-BR'):'—';}
 function isNotStarted(o){const today=new Date(new Date().toDateString());const start=o.dateStart?new Date(o.dateStart+'T00:00:00'):null;return !!(start&&!Number.isNaN(start.getTime())&&start>today);}
@@ -252,216 +303,77 @@ function formatDateTime(value){if(!value)return '—';const d=new Date(value);re
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return `${y}-${m}-${d}`;}
 function daysBetweenDateKeys(fromKey,toKey){const a=Date.parse(`${fromKey}T00:00:00Z`),b=Date.parse(`${toKey}T00:00:00Z`);return Math.round((b-a)/86400000);}
 function validityAlertStatus(days){if(days<0)return `Vencido há ${Math.abs(days)} ${Math.abs(days)===1?'dia':'dias'}`;if(days===0)return 'Vence hoje';if(days===1)return 'Vence amanhã';return `Próximo do vencimento · faltam ${days} dias`;}
-async function loadValidityAlerts(){
-  const host=document.getElementById('dashValidityAlerts');const count=document.getElementById('validityAlertCount');if(!host)return;
-  const sources=[
-    {type:'calibration-equipment',label:'Calibração de máquina de solda',view:'calibration'},
-    {type:'machine-maintenance',label:'Manutenção de máquina',view:'maintenance'},
-    {type:'equipment-calibration',label:'Calibração de equipamento',view:'equipment-calibration'}
-  ];
-  try{
-    const today=localDateKey();const [recordsByType,archives]=await Promise.all([Promise.all(sources.map(async s=>({source:s,records:await api(`/api/custom-records/${s.type}`).catch(e=>{console.warn('Validades: falha em',s.type,e);return [];})}))),api('/api/custom-records/equipment-archive').catch(()=>[])]);const archivedByType=new Map(sources.map(src=>[src.type,new Set(archives.filter(a=>a.originalType===src.type).map(a=>String(a.originalId||a.parentId)))]));
-    const alerts=[];
-    for(const group of recordsByType)for(const record of group.records){if(archivedByType.get(group.source.type)?.has(String(record.id||record.Id)))continue;
-      const due=String(record.validityDate||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(due))continue;
-      const days=daysBetweenDateKeys(today,due);if(days>7)continue;
-      alerts.push({type:group.source.type,view:group.source.view,label:group.source.label,id:record.id,tag:record.tag||'Sem TAG',due,days});
-    }
-    alerts.sort((a,b)=>a.days-b.days||String(a.tag).localeCompare(String(b.tag),'pt-BR'));
-    if(count)count.textContent=String(alerts.length);
-    if(count)count.classList.toggle('hidden',alerts.length===0);
-    host.innerHTML=alerts.length?alerts.map(a=>`<div class="list-item validity-alert ${a.days<0?'expired':a.days===0?'due-today':'due-soon'}"><div><strong>${escapeAssetText(a.tag)} · ${escapeAssetText(a.label)}</strong><span>Validade: ${datePt(a.due)} · ${validityAlertStatus(a.days)}</span></div><button class="btn sm" onclick="jumpToAssetRecord('${a.type}','${a.id}')">Abrir cadastro</button></div>`).join(''):'<div class="list-item">Nenhum equipamento com validade próxima. Tudo em dia!</div>';
-  }catch(e){host.innerHTML='<div class="list-item">Não foi possível consultar as validades. Atualize o painel para tentar novamente.</div>';console.error('Falha ao carregar alertas de validade:',e);}
+function loadDashboard(){ return factoryOverview.dashboard(); }
+function loadValidityAlerts(){ return factoryOverview.refreshValidity(); }
+
+let pendingAssetJump;
+function jumpToAssetRecord(type, recordId){
+  const view = type === 'calibration-equipment' ? 'calibration' : type === 'machine-maintenance' ? 'maintenance' : 'equipment-calibration';
+  pendingAssetJump = {type, recordId};
+  document.querySelector(`.nav-btn[data-view="${view}"]`)?.click();
 }
-async function loadDashboard(){
+async function loadAssetView(type){
+  const jump = pendingAssetJump;
+  pendingAssetJump = null;
+  if (!jump || jump.type !== type) return type === 'calibration-equipment' ? loadCalibrationEquipment() : loadAssetCategories(type);
+  try {
+    if (type === 'calibration-equipment') await loadCalibrationEquipment();
+    else {
+      const [records, categories] = await Promise.all([
+        api('/api/custom-records/' + type), api('/api/custom-records/' + assetCategoryType(type))
+      ]);
+      const record = records.find(item => item.id === jump.recordId);
+      const category = record && categories.find(item => item.id === record.categoryId);
+      if (!category) { await loadAssetCategories(type); toast('A TAG não está vinculada a uma categoria disponível.', false); return; }
+      await openAssetCategory(type, category.id, category.name);
+    }
+    const details = document.getElementById('asset-record-' + jump.recordId) || document.getElementById('weld-record-' + jump.recordId);
+    if (!details) { toast('A TAG não está mais disponível. Atualize a Central de Pendências.', false); return; }
+    details.open = true;
+    details.scrollIntoView({block:'center'});
+  } catch(e) { toast('Não foi possível abrir a TAG: ' + e.message, false); }
+}
+function renderOrderRow({order:o, state, late, appearance}){
+      const id = o.id;
+      const work = escapeAssetText(o.projectWork || '—');
+      const start = state === 'Não iniciada' && !isReadonly() ? `<button class="btn sm primary" type="button" onclick="event.stopPropagation();startProductionOrder('${id}')">Iniciar OP</button>` : '';
+      const remove = normalizedRole() === 'admin' ? `<button class="btn sm danger" type="button" onclick="event.stopPropagation();deleteProductionOrder('${id}')">Excluir OP</button>` : '';
+      return `<tr class="status-${appearance}" data-state="${state}" data-late="${late}" data-work="${work}" onclick="showOrder('${id}')">
+        <td><strong>${escapeAssetText(o.orderNumber)}</strong></td>
+        <td><span class="project-work-badge ${work==='PRL'?'prl':'prt'}">${work}</span></td>
+        <td>${escapeAssetText(o.customerName || '—')}</td>
+        <td class="hide-mobile">${escapeAssetText(o.purchaseOrder || '—')}</td>
+        <td class="hide-mobile">${escapeAssetText(o.productDescription || o.productCode)}</td>
+        <td class="hide-mobile">${datePt(o.dateStart)}</td><td>${datePt(o.dateEnd)}</td>
+        <td><span class="badge ${appearance}">${state}</span>${late ? ' <span class="badge OnHold">Atrasada</span>' : ''}</td>
+        <td><div class="toolbar"><button class="btn sm" type="button" onclick="event.stopPropagation();showOrder('${id}')">Detalhes</button>${start}${remove}</div></td></tr>`;
+}
+async function loadOrders(){
+  const request = ++orderListLoad;
+  const host = document.getElementById('ordersTable');
+  host.dataset.ready = 'false';
+  host.innerHTML = '<tr><td colspan="9">Consultando OPs…</td></tr>';
+  document.getElementById('orderListPages').innerHTML = '';
   try{
-    const [orders, states, hiddenCompleted] = await Promise.all([
-      api('/api/production-orders'),
-      api('/api/custom-records/archive-state'),
-      api('/api/custom-records/completed-hidden')
+    const [orders, states, removed] = await Promise.all([
+      api('/api/production-orders'), api('/api/custom-records/archive-state'), api('/api/custom-records/completed-hidden')
     ]);
-
-    const hiddenIds = new Set((hiddenCompleted||[]).map(r=>r.parentId||r.ParentId));
-    const reopenedIds = new Set((states||[]).filter(st=>(st.status||st.Status)==='reopened').map(st=>st.parentId||st.ParentId));
-    const isActive = o => o.status!=='Completed' || reopenedIds.has(o.id);
-    const isConcluida = o => o.status==='Completed' && !hiddenIds.has(o.id) && !reopenedIds.has(o.id);
-    const today = new Date(new Date().toDateString());
-
-    let emAndamento=0, atrasadas=0, concluidas=0, naoIniciadas=0;
-    const atrasadasList=[];
-    const ativasList=[];
-
-    for(const o of (orders||[])){
-      if(isConcluida(o)){ concluidas++; continue; }
-      if(!isActive(o)) continue;
-
-      const start = o.dateStart ? new Date(o.dateStart+'T00:00:00') : null;
-      const end = o.dateEnd ? new Date(o.dateEnd+'T00:00:00') : null;
-      const startOk = start && !Number.isNaN(start.getTime());
-      const endOk = end && !Number.isNaN(end.getTime());
-
-      if(startOk && start > today){
-        naoIniciadas++;
-        ativasList.push({o, st:'Não iniciada', cl:'Draft', daysLate:0});
-        continue;
-      }
-      if(endOk && end < today){
-        atrasadas++;
-        const daysLate = Math.max(1, Math.round((today - end)/86400000));
-        atrasadasList.push({o, daysLate});
-        ativasList.push({o, st:'Atrasada', cl:'OnHold', daysLate});
-      } else {
-        emAndamento++;
-        ativasList.push({o, st:'Em andamento', cl:'InProgress', daysLate:0});
-      }
-    }
-
-    // Ordena atrasadas pelas mais críticas
-    atrasadasList.sort((a,b)=>b.daysLate - a.daysLate);
-
-    const totalAll = emAndamento + atrasadas + concluidas + naoIniciadas;
-    const pctConcluidas = totalAll ? Math.round(concluidas*100/totalAll) : 0;
-    const pctNoPrazo = (emAndamento+atrasadas) ? Math.round(emAndamento*100/(emAndamento+atrasadas)) : 100;
-
-    // KPI cards
-    const cardsEl = document.getElementById('dashCards');
-    if(cardsEl){
-      cardsEl.innerHTML = `
-        <div class="card cockpit-kpi success clickable" onclick="goOrdersFilter('Em andamento')">
-          <div class="label">Em andamento</div>
-          <div class="value">${emAndamento}</div>
-          <div class="card-foot muted">Dentro do prazo</div>
-        </div>
-        <div class="card cockpit-kpi critical clickable" onclick="goOrdersFilter('Atrasada')">
-          <div class="label">Atrasadas</div>
-          <div class="value">${atrasadas}</div>
-          <div class="card-foot muted">${atrasadas? 'Prioridade alta':'Tudo em dia'}</div>
-        </div>
-        <div class="card cockpit-kpi pending clickable" onclick="goOrdersFilter('Não iniciada')">
-          <div class="label">Não iniciadas</div>
-          <div class="value">${naoIniciadas}</div>
-          <div class="card-foot muted">Aguardando início</div>
-        </div>
-        <div class="card cockpit-kpi completed clickable" onclick="goCompletedOrders()">
-          <div class="label">Concluídas</div>
-          <div class="value">${concluidas}</div>
-          <div class="card-foot muted">${pctConcluidas}% do total</div>
-        </div>
-        <div class="card cockpit-kpi ontime">
-          <div class="label">Taxa no prazo</div>
-          <div class="value">${pctNoPrazo}%</div>
-          <div class="progress-bar"><div class="progress-fill ${pctNoPrazo>=80?'ok':pctNoPrazo>=50?'warn':'bad'}" style="width:${pctNoPrazo}%"></div></div>
-        </div>`;
-    }
-
-    // Obras PRT / PRL
-    const projectHost = document.getElementById('dashProjectCards');
-    if(projectHost){
-      const activeOrders = (orders||[]).filter(o => (o.status!=='Completed'||reopenedIds.has(o.id)) && !hiddenIds.has(o.id));
-      const prt = activeOrders.filter(o => o.projectWork==='PRT');
-      const prl = activeOrders.filter(o => o.projectWork==='PRL');
-      const prtLate = prt.filter(o => {
-        const end = o.dateEnd ? new Date(o.dateEnd+'T00:00:00') : null;
-        return end && !Number.isNaN(end.getTime()) && end < today && o.status!=='Completed';
-      }).length;
-      const prlLate = prl.filter(o => {
-        const end = o.dateEnd ? new Date(o.dateEnd+'T00:00:00') : null;
-        return end && !Number.isNaN(end.getTime()) && end < today && o.status!=='Completed';
-      }).length;
-      projectHost.innerHTML = `
-        <div class="card clickable project-card prt" onclick="goOrdersFilter('','PRT')">
-          <div class="label">Obra PRT · OPs abertas</div>
-          <div class="value">${prt.length}</div>
-          <div class="card-foot muted">${prtLate? prtLate+' atrasada(s)':'Sem atraso'}</div>
-        </div>
-        <div class="card clickable project-card prl" onclick="goOrdersFilter('','PRL')">
-          <div class="label">Obra PRL · OPs abertas</div>
-          <div class="value">${prl.length}</div>
-          <div class="card-foot muted">${prlLate? prlLate+' atrasada(s)':'Sem atraso'}</div>
-        </div>`;
-    }
-
-    const qualityHost = document.getElementById('dashQualityCards');
-    if(qualityHost) qualityHost.innerHTML = '';
-
-    // Barras de distribuição
-    const progressHost = document.getElementById('dashProgressBars');
-    if(progressHost){
-      const rows = [
-        {label:'Em andamento', n: emAndamento, color:'var(--success)'},
-        {label:'Atrasadas', n: atrasadas, color:'var(--danger)'},
-        {label:'Não iniciadas', n: naoIniciadas, color:'var(--not-started)'},
-        {label:'Concluídas', n: concluidas, color:'var(--primary)'}
-      ];
-      const maxN = Math.max(1, ...rows.map(r=>r.n));
-      progressHost.innerHTML = rows.map(r => `
-        <div class="dist-row">
-          <div class="dist-label">${r.label}</div>
-          <div class="dist-track"><div class="dist-fill" style="width:${Math.round(r.n*100/maxN)}%;background:${r.color}"></div></div>
-          <div class="dist-value">${r.n}</div>
-        </div>`).join('');
-    }
-
-    // Lista de atrasadas
-    const lateCount = document.getElementById('dashLateCount');
-    if(lateCount){
-      lateCount.textContent = String(atrasadas);
-      lateCount.classList.toggle('hidden', !atrasadas);
-    }
-    const alertsEl = document.getElementById('dashAlerts');
-    if(alertsEl){
-      alertsEl.innerHTML = atrasadasList.length
-        ? atrasadasList.slice(0,12).map(({o, daysLate}) => `
-          <div class="list-item late-item clickable-row" onclick="showOrder && showOrder('${o.id}')">
-            <div class="late-item-main">
-              <strong>${o.orderNumber||'—'}</strong>
-              <span class="late-days">${daysLate}d atraso</span>
-            </div>
-            <span>
-              <span class="project-work-badge ${o.projectWork==='PRL'?'prl':'prt'}">${o.projectWork||'Obra —'}</span>
-              ${o.productDescription||o.productCode||''} · Fim: ${datePt(o.dateEnd)}
-            </span>
-          </div>`).join('')
-        : emptyState('Nenhuma OP atrasada','Bom trabalho — tudo dentro do prazo.');
-    }
-
-    // OPs ativas recentes
-    const ordersEl = document.getElementById('dashOrders');
-    if(ordersEl){
-      const sorted = ativasList.slice(0,10);
-      ordersEl.innerHTML = sorted.length
-        ? sorted.map(({o, st, cl, daysLate}) => `
-          <div class="list-item clickable-row" onclick="showOrder && showOrder('${o.id}')">
-            <strong>${o.orderNumber||'—'}</strong>
-            <span>
-              <span class="project-work-badge ${o.projectWork==='PRL'?'prl':'prt'}">${o.projectWork||'Obra —'}</span>
-              ${o.productCode||''} · ${badge(cl)} ${st}${daysLate?` · <span class="late-text">${daysLate}d</span>`:''}
-            </span>
-          </div>`).join('')
-        : emptyState('Nenhuma OP ativa','Crie uma nova ordem de produção para começar.');
-    }
-
-    await loadValidityAlerts();
-    await loadExternalEquipmentDashboard();
-    try{ await enrichDashboardManagement(orders, typeof atrasadas==='number'?atrasadas:(document.getElementById('dashLateCount')?parseInt(document.getElementById('dashLateCount').textContent||'0',10):0)); }catch(_e){}
-
-
-    try{
-      const n = document.querySelectorAll('#dashValidityAlerts .validity-alert, #dashValidityAlerts .list-item').length;
-      const empty = document.querySelector('#dashValidityAlerts .list-item')?.textContent || '';
-      updateValidityBanner((empty.includes('Tudo em dia')||empty.includes('Nenhum')) ? 0 : n);
-    }catch(_){}
-  }catch(e){
-    toast('Erro ao carregar dashboard: '+e.message, false);
+    if (request !== orderListLoad) return;
+    const byState = factoryOverview.firstByParent(states), hidden = new Set(removed.map(r => r.parentId));
+    const today = localDateKey();
+    orderListSnapshot = orders.filter(o => factoryOverview.isActive(o, byState.get(o.id)?.status, hidden)).map(order => ({
+      order, ...factoryOverview.orderState(order,today,byState.get(order.id)?.status),
+      search: [order.orderNumber,order.customerName,order.productDescription,order.productCode,order.purchaseOrder,order.responsible]
+        .join(' ').toLowerCase()
+    }));
+    host.dataset.ready = 'true';
+    filterOrdersTable();
+  } catch(e){
+    if (request !== orderListLoad) return;
+    host.innerHTML = '<tr><td colspan="9">Não foi possível carregar as OPs. Clique em Atualizar para tentar novamente.</td></tr>';
+    toast('Erro ao listar OPs: ' + e.message, false);
   }
 }
-
-async function jumpToAssetRecord(type,recordId){
-  const view=type==='calibration-equipment'?'calibration':type==='machine-maintenance'?'maintenance':'equipment-calibration';
-  const nav=document.querySelector(`.nav-btn[data-view="${view}"]`);if(nav)nav.click();
-  setTimeout(()=>{const details=document.getElementById(`asset-record-${recordId}`)||document.getElementById(`weld-record-${recordId}`);if(details){details.open=true;details.scrollIntoView({behavior:'smooth',block:'center'});}},350);
-}
-async function loadOrders(){try{const orders=await api('/api/production-orders'),states=await api('/api/custom-records/archive-state');document.getElementById('ordersTable').innerHTML=orders.filter(o=>o.status!=='Completed'||states.some(st=>st.parentId===o.id&&st.status==='reopened')).map(o=>{const today=new Date(new Date().toDateString());const start=o.dateStart?new Date(o.dateStart+'T00:00:00'):null;const end=o.dateEnd?new Date(o.dateEnd+'T00:00:00'):null;let obraStatus,cl;if(o.status==='Completed'){obraStatus='Concluída';cl='Completed';}else if(start&&!Number.isNaN(start.getTime())&&start>today){obraStatus='Não iniciada';cl='NotStarted';}else if(end&&!Number.isNaN(end.getTime())&&end<today){obraStatus='Atrasada';cl='OnHold';}else{obraStatus='Em andamento';cl='InProgress';}const work=escapeAssetText(o.projectWork||'—');return `<tr class="status-${cl}" style="cursor:pointer" onclick="showOrder('${o.id}')"><td><strong>${o.orderNumber}</strong></td><td><span class="project-work-badge ${work==='PRL'?'prl':'prt'}">${work}</span></td><td>${o.customerName||'—'}</td><td class="hide-mobile">${o.purchaseOrder||'—'}</td><td class="hide-mobile">${o.productDescription||o.productCode}</td><td class="hide-mobile">${datePt(o.dateStart)}</td><td>${datePt(o.dateEnd)}</td><td>${badge(cl)} ${obraStatus}</td><td class="hide-mobile"><button class="btn sm" onclick="event.stopPropagation();showOrder('${o.id}')">Detalhes</button>${obraStatus==='Não iniciada'?`<button class="btn sm primary" onclick="event.stopPropagation();startProductionOrder('${o.id}')">Iniciar OP</button>`:''}${!isReadonly()?`<button class="btn sm danger" onclick="event.stopPropagation();deleteProductionOrder('${o.id}')">Excluir OP</button>`:''}</td><td class="show-mobile-only"><div class="actions-menu"><button class="btn sm" onclick="toggleActionsMenu(this,event)">⋯</button><div class="actions-panel"><button class="btn sm" onclick="showOrder('${o.id}')">Detalhes</button>${obraStatus==='Não iniciada'&&!isReadonly()?`<button class="btn sm primary" onclick="event.stopPropagation();startProductionOrder('${o.id}')">Iniciar OP</button>`:''}${!isReadonly()?`<button class="btn sm danger" onclick="event.stopPropagation();deleteProductionOrder('${o.id}')">Excluir OP</button>`:''}</div></div></td></tr>`;}).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px">Nenhuma ordem de produção. Clique em + Nova OP para cadastrar.</td></tr>';filterOrdersTable(); }catch(e){toast('Erro ao listar OPs: '+e.message,false);}}
 async function showOrder(id){try{const o=await api(`/api/production-orders/${id}`);const el=document.getElementById('orderDetail');if(!el)throw new Error('Área de detalhes não encontrada');el.classList.remove('hidden');el.style.display='block';const meta=o.customMetadata||{};const processes=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(id));const laborEntries=await api('/api/custom-records/order-labor?parentId='+encodeURIComponent(id)).catch(()=>[]);const auditRecords=await api('/api/custom-records/audit-log?parentId='+encodeURIComponent(id)).catch(()=>[]);const orderStates=await api('/api/custom-records/archive-state');const isClosed=orderStates.some(st=>st.parentId===id&&st.status==='closed');const notStarted=isNotStarted({dateStart:(meta&&(meta.dateStart||meta.DateStart))||o.dateStart||o.plannedStartDate});const isProcessReadOnly=isClosed||o.status==='Completed'||notStarted;const processHtml=processes.map(p=>{const done=p.status==='Concluído',approved=p.approval==='Aprovado',started=!!p.startedAt;return `<div class="list-item"><strong>${p.processName||'Processo sem nome'}</strong><span>${p.description||''} · ${p.status||'Pendente'} · ${p.approval||'Não aprovado'}<br>Início: ${formatDateTime(p.startedAt||p.createdAt)} · Fim: ${formatDateTime(p.endedAt)}</span>${!isProcessReadOnly&&!started?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','started')">Iniciar</button>`:''}${!isProcessReadOnly&&!done?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','completed')">Concluir</button>`:''}${!isProcessReadOnly&&!approved?`<button class="btn sm success" onclick="updateOrderProcess('${p.id}','${id}','approved')">Aprovar</button>`:''}${!isProcessReadOnly?`<button class="btn sm danger" onclick="deleteOrderProcess('${p.id}','${id}')">Excluir</button>`:''}</div>`}).join('');const laborList=Array.isArray(laborEntries)?laborEntries:[];
 const laborTotal=laborList.reduce((s,r)=>s+(parseFloat(r.hours||r.Hours||0)||0),0);
 const laborCostTotal=laborList.reduce((s,r)=>{const h=parseFloat(r.hours||r.Hours||0)||0;const rate=parseFloat(r.hourlyRate??r.rate??0)||0;const c=parseFloat(r.totalCost??r.total??(h*rate))||0;return s+c;},0);
@@ -481,7 +393,7 @@ const laborHtml=laborList.map(r=>{
   const delBtn=!isProcessReadOnly?('<button class="btn sm danger" onclick="deleteOrderLabor(\''+rid+'\',\''+id+'\')">Excluir</button>'):'';
   return '<div class="list-item"><strong>'+who+'</strong><span>'+role+' · '+hrs+' h'+rateTxt+costTxt+dayTxt+notesTxt+'</span>'+delBtn+'</div>';
 }).join('');
-const auditHtml=(auditRecords||[]).slice().sort((a,b)=>String(b.at||b.timestamp||'').localeCompare(String(a.at||a.timestamp||''))).map(a=>`<div class=\"list-item\"><strong>${escapeAssetText(a.action||a.Action||'Alteração')}</strong><span>${escapeAssetText(a.user||a.User||'Usuário')} · ${escapeAssetText(a.role||a.Role||'')} · ${formatDateTime(a.at||a.timestamp)}</span><small>${escapeAssetText(a.detail||a.Detail||a.method||'')}</small></div>`).join('');const dateStart=meta.dateStart||o.actualStartDate||o.plannedStartDate,dateEnd=meta.dateEnd||o.actualEndDate||o.plannedEndDate;el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px"><div><h3 style="color:var(--text);margin:0">${o.orderNumber||'OP'} — ${o.productDescription||o.productCode||''}</h3><div style="color:var(--muted);margin-top:6px;font-size:13px">Cliente: ${o.customerName||'—'} · Status: ${badge(o.status)} · Obra: <span class="project-work-badge ${meta.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(meta.projectWork||'—')}</span><br>OC: ${meta.purchaseOrder||'—'} · Responsável: ${meta.responsible||'—'} · Início: ${datePt(dateStart)} · Fim: ${datePt(dateEnd)}${!meta.projectWork&&!isReadonly()?`<br><button class="btn sm" onclick="setOrderProjectWork('${o.id}')">Definir obra PRT/PRL</button>`:''}${o.holdReason&&o.holdReason!=='None'?` · Hold: <strong>${o.holdReason}</strong> — ${o.holdNotes||''}`:''}</div></div><div>${(!isClosed&&o.status!=='Completed'&&processes.length>0&&processes.every(p=>p.status==='Concluído'&&p.approval==='Aprovado'))?`<button class="btn sm primary" onclick="completeOrder('${o.id}')">Concluir OP e mover para concluídas</button>`:''}<button class="btn sm" onclick="closeOrderDetail()">Fechar</button></div></div><section class="panel"><h3>Processos realizados</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderProcess('${o.id}')">+ Adicionar processo</button>`:notStarted?`<span class="badge Draft">OP NÃO INICIADA · INICIE A OP PARA ADICIONAR PROCESSOS</span>`:`<span class="badge Completed">PROCESSOS BLOQUEADOS · SOMENTE LEITURA</span>`}<div class="list">${processHtml||'<small class="muted">Nenhum processo cadastrado nesta OP.</small>'}</div></section><section class="panel"><h3>Mão de obra · quem trabalhou</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderLabor('${o.id}')">+ Registrar horas</button>`:''}<div class="muted" style="margin:8px 0">Total apontado: <strong>${laborTotal} h</strong> · <strong>${(typeof formatBRL==='function'?formatBRL(laborCostTotal):('R$ '+Number(laborCostTotal||0).toFixed(2)))}</strong> · ${laborList.length} registro(s)</div><div class="list">${laborHtml||'<small class="muted">Nenhum apontamento de horas nesta OP.</small>'}</div></section><section class="panel"><h3>Materiais e rastreabilidade</h3>${clientRoleCanWrite('/api/custom-records/order-material','POST')&&!isProcessReadOnly?`<button class="btn sm primary" onclick="addMaterialToOrder('${o.id}')">+ Adicionar material</button>`:''}<div id="materials-${o.id}" class="list"></div></section><section class="panel"><h3>Checklist de Data Book</h3><div id="db-checklist-${o.id}" class="db-checklist-host"><small class="muted">Carregando checklist…</small></div></section><section class="panel"><h3>Histórico de alterações · Auditoria</h3><div class="list">${auditHtml||'<small class="muted">Nenhuma alteração registrada para esta OP.</small>'}</div></section>`;await renderOrderMaterials(id);try{if(typeof renderDataBookChecklist==='function')renderDataBookChecklist(o.id,'db-checklist-'+o.id);}catch(_){}el.scrollIntoView({behavior:'smooth'});}catch(e){toast('Erro ao carregar OP: '+e.message,false);}}
+const auditHtml=(auditRecords||[]).slice().sort((a,b)=>String(b.at||b.timestamp||'').localeCompare(String(a.at||a.timestamp||''))).map(a=>`<div class=\"list-item\"><strong>${escapeAssetText(a.action||a.Action||'Alteração')}</strong><span>${escapeAssetText(a.user||a.User||'Usuário')} · ${escapeAssetText(a.role||a.Role||'')} · ${formatDateTime(a.at||a.timestamp)}</span><small>${escapeAssetText(a.detail||a.Detail||a.method||'')}</small></div>`).join('');const dateStart=meta.dateStart||o.actualStartDate||o.plannedStartDate,dateEnd=meta.dateEnd||o.actualEndDate||o.plannedEndDate;el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px"><div><h3 style="color:var(--text);margin:0">${escapeAssetText(o.orderNumber||'OP')} — ${escapeAssetText(o.productDescription||o.productCode||'')}</h3><div class="toolbar factory-op-links"><button type="button" class="btn sm" onclick="openDataBookFromOverview('${o.id}')">Documentos Data Book</button><button type="button" class="btn sm" onclick="openOrderPendencias('${escapeAssetText(o.id)}')">Pendências desta OP</button></div><div style="color:var(--muted);margin-top:6px;font-size:13px">Cliente: ${o.customerName||'—'} · Status: ${badge(o.status)} · Obra: <span class="project-work-badge ${meta.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(meta.projectWork||'—')}</span><br>OC: ${meta.purchaseOrder||'—'} · Responsável: ${meta.responsible||'—'} · Início: ${datePt(dateStart)} · Fim: ${datePt(dateEnd)}${!meta.projectWork&&!isReadonly()?`<br><button class="btn sm" onclick="setOrderProjectWork('${o.id}')">Definir obra PRT/PRL</button>`:''}${o.holdReason&&o.holdReason!=='None'?` · Hold: <strong>${o.holdReason}</strong> — ${o.holdNotes||''}`:''}</div></div><div>${(!isClosed&&o.status!=='Completed'&&processes.length>0&&processes.every(p=>p.status==='Concluído'&&p.approval==='Aprovado'))?`<button class="btn sm primary" onclick="completeOrder('${o.id}')">Concluir OP e mover para concluídas</button>`:''}<button class="btn sm" onclick="closeOrderDetail()">Fechar</button></div></div><section class="panel"><h3>Processos realizados</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderProcess('${o.id}')">+ Adicionar processo</button>`:notStarted?`<span class="badge Draft">OP NÃO INICIADA · INICIE A OP PARA ADICIONAR PROCESSOS</span>`:`<span class="badge Completed">PROCESSOS BLOQUEADOS · SOMENTE LEITURA</span>`}<div class="list">${processHtml||'<small class="muted">Nenhum processo cadastrado nesta OP.</small>'}</div></section><section class="panel"><h3>Mão de obra · quem trabalhou</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderLabor('${o.id}')">+ Registrar horas</button>`:''}<div class="muted" style="margin:8px 0">Total apontado: <strong>${laborTotal} h</strong> · <strong>${(typeof formatBRL==='function'?formatBRL(laborCostTotal):('R$ '+Number(laborCostTotal||0).toFixed(2)))}</strong> · ${laborList.length} registro(s)</div><div class="list">${laborHtml||'<small class="muted">Nenhum apontamento de horas nesta OP.</small>'}</div></section><section class="panel"><h3>Materiais e rastreabilidade</h3>${clientRoleCanWrite('/api/custom-records/order-material','POST')&&!isProcessReadOnly?`<button class="btn sm primary" onclick="addMaterialToOrder('${o.id}')">+ Adicionar material</button>`:''}<div id="materials-${o.id}" class="list"></div></section><section class="panel"><h3>Checklist de Data Book</h3><div id="db-checklist-${o.id}" class="db-checklist-host"><small class="muted">Carregando checklist…</small></div></section><section class="panel"><h3>Histórico de alterações · Auditoria</h3><div class="list">${auditHtml||'<small class="muted">Nenhuma alteração registrada para esta OP.</small>'}</div></section>`;await renderOrderMaterials(id);try{if(typeof renderDataBookChecklist==='function')renderDataBookChecklist(o.id,'db-checklist-'+o.id);}catch(_){}el.scrollIntoView({behavior:'smooth'});}catch(e){toast('Erro ao carregar OP: '+e.message,false);}}
 async function addOrderProcess(orderId){document.getElementById('modalContent').innerHTML=`<h2>Adicionar processo</h2><div class="form-group"><label>Nome do processo</label><input id="proc-name" placeholder="Ex.: corte, montagem, soldagem" /></div><div class="form-group"><label>Descrição / observações</label><input id="proc-desc" /></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="submitOrderProcess('${orderId}')">Salvar</button></div>`;document.getElementById('modal').classList.remove('hidden');}
 async function submitOrderProcess(orderId){const processName=document.getElementById('proc-name')?.value?.trim();if(!processName){toast('Informe o nome do processo',false);return;}const description=document.getElementById('proc-desc')?.value||'';try{setLoading(true);await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:orderId,processName,description,status:'Pendente',approval:'Não aprovado',createdAt:new Date().toISOString()})});closeModal();toast('Processo adicionado');showOrder(orderId);logAudit('processo_adicionado',orderId,processName);}catch(e){toast(e.message,false);}finally{setLoading(false);}}
 async function updateOrderProcess(recordId,orderId,action){try{const records=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(orderId));const p=records.find(x=>x.id===recordId);if(!p)return;const now=new Date().toISOString();const update={...p,status:action==='completed'?'Concluído':p.status,approval:action==='approved'?'Aprovado':p.approval,startedAt:action==='started'?(p.startedAt||now):p.startedAt,endedAt:action==='completed'?now:p.endedAt,updatedAt:now};await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify(update)});toast(action==='started'?'Processo iniciado':action==='completed'?'Processo concluído':'Processo aprovado');showOrder(orderId);}catch(e){toast(e.message,false);}}
@@ -511,8 +423,31 @@ async function downloadDataBookSummary(orderId){
     toast('Resumo PDF do Data Book baixado.');
   }catch(e){toast(e.message||String(e),false);}
 }
-function openCreateOrder(){if(!assertCanWrite())return;document.getElementById('modal').classList.remove('hidden');document.getElementById('modalContent').innerHTML=`<h2>Nova Ordem de Produção</h2><div class="form-group"><label>Número da OP</label><input id="f-number" value="OP-2026-${String(Date.now()).slice(-4)}"/></div><div class="form-group"><label>Código do Produto</label><input id="f-code" value="TQ-50000L-A516"/></div><div class="form-group"><label>Descrição</label><input id="f-desc" value="Tanque 50.000L ASTM A516 Gr.70"/></div><div class="form-group"><label>Cliente</label><input id="f-cust" value="Cliente Industrial"/></div><div class="form-group"><label>Ordem de compra</label><input id="f-po" placeholder="Número da OC/compra"/></div><div class="form-group"><label>Responsável pela obra</label><input id="f-responsible" placeholder="Nome do responsável"/></div><div class="form-group"><label>Obra <span class="required">*</span></label><select id="f-projectWork" required><option value="">Selecione a obra</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select></div><div class="form-group"><label>Data de início</label><input id="f-start" type="date" required/></div><div class="form-group"><label>Data de fim prevista</label><input id="f-end" type="date" required/></div><div class="form-group"><label>Quantidade</label><input id="f-qty" type="number" value="1"/></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="createOrder()">Criar OP</button></div>`;}
-async function createOrder(){try{const start=document.getElementById('f-start').value,end=document.getElementById('f-end').value,projectWork=document.getElementById('f-projectWork')?.value||'';if(!projectWork){toast('Selecione a obra PRT ou PRL.',false);return;}if(!start||!end){toast('Informe as datas de início e fim',false);return;}if(end<start){toast('A data de fim deve ser igual ou posterior à data de início',false);return;}const body={orderNumber:document.getElementById('f-number').value,productId:crypto.randomUUID(),productCode:document.getElementById('f-code').value,productDescription:document.getElementById('f-desc').value,quantity:Number(document.getElementById('f-qty').value)||1,customerName:document.getElementById('f-cust').value};const created=await api('/api/production-orders',{method:'POST',body:JSON.stringify(body)});const id=created.id||created.Id;await api('/api/custom-records/order-meta',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:id,dateStart:start,dateEnd:end,purchaseOrder:document.getElementById('f-po').value,responsible:document.getElementById('f-responsible').value,projectWork})});closeModal();toast('OP criada com sucesso');loadOrders();loadDashboard();}catch(e){toast(e.message,false);}}
+function openCreateOrder(){if(!assertCanWrite())return;document.getElementById('modal').classList.remove('hidden');document.getElementById('modalContent').innerHTML=`<h2>Nova Ordem de Produção</h2><div class="form-group"><label>Número da OP</label><input id="f-number" value="OP-2026-${String(Date.now()).slice(-4)}"/></div><div class="form-group"><label>Código do Produto</label><input id="f-code" value="TQ-50000L-A516"/></div><div class="form-group"><label>Descrição</label><input id="f-desc" value="Tanque 50.000L ASTM A516 Gr.70"/></div><div class="form-group"><label>Cliente</label><input id="f-cust" value="Cliente Industrial"/></div><div class="form-group"><label>Ordem de compra</label><input id="f-po" placeholder="Número da OC/compra"/></div><div class="form-group"><label>Responsável pela obra</label><input id="f-responsible" placeholder="Nome do responsável"/></div><div class="form-group"><label>Obra <span class="required">*</span></label><select id="f-projectWork" required><option value="">Selecione a obra</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select></div><div class="form-group"><label>Data de início</label><input id="f-start" type="date" required/></div><div class="form-group"><label>Data de fim prevista</label><input id="f-end" type="date" required/></div><div class="form-group"><label>Quantidade</label><input id="f-qty" type="number" value="1"/></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" id="createOrderSubmit" onclick="createOrder()">Criar OP</button></div>`;}
+async function createOrder(){
+  const field = id => document.getElementById('f-' + id).value.trim();
+  const dateStart = field('start'), dateEnd = field('end'), projectWork = field('projectWork');
+  if (!projectWork || !dateStart || !dateEnd || dateEnd < dateStart) {
+    toast('Selecione a obra e informe datas válidas de início e fim.', false);
+    return;
+  }
+  const body = {
+    orderNumber:field('number'), productId:crypto.randomUUID(), productCode:field('code'),
+    productDescription:field('desc'), quantity:Number(field('qty')), customerName:field('cust'),
+    plan:{dateStart,dateEnd,projectWork,purchaseOrder:field('po'),responsible:field('responsible')}
+  };
+  const button = document.getElementById('createOrderSubmit');
+  if (button?.disabled) return;
+  if (button) button.disabled = true;
+  try {
+    setLoading(true);
+    await api('/api/production-orders',{method:'POST',body:JSON.stringify(body)});
+    closeModal();
+    toast('OP e planejamento salvos.');
+    loadOrders(); loadDashboard();
+  } catch(e) { toast(e.message,false); }
+  finally { if (button) button.disabled = false; setLoading(false); }
+}
 function closeModal(){document.getElementById('modal').classList.add('hidden');}
 // Attachments and reusable custom records
 async function uploadFile(parentType,parentId,category,file){if(!assertCanWrite())throw new Error("Somente leitura");const fd=new FormData();fd.append('file',file);const session=getSession()||{};const r=await fetch(`${API}/api/attachments/${parentType}/${parentId}/${category}`,{method:'POST',headers:session.token?{'X-TankFlow-Session':session.token}:{},body:fd});if(!r.ok)throw new Error(await r.text());return r.json();}
@@ -594,41 +529,51 @@ const dataBookDocCategories=[
 
 
 
+let pendingDataBookOrder = null;
+let dataBookLoad = 0;
+function openDataBookFromOverview(orderId){
+  pendingDataBookOrder = orderId;
+  document.querySelector('.nav-btn[data-view=databookdocs]')?.click();
+}
 async function loadDataBookDocuments(){
+  const request = ++dataBookLoad;
+  const host = document.getElementById('databookDocsList');
+  if(!host) return;
   try{
     setLoading(true);
-    const orders = await api('/api/production-orders');
-    const states = await api('/api/custom-records/archive-state');
-    const closedIds = new Set(states.filter(st => st.status==='closed').map(st => st.parentId));
-    const removedCompleted = await api('/api/custom-records/completed-hidden');
-    const removedIds = new Set(removedCompleted.map(st => st.parentId));
-    const activeOrders = orders.filter(o => !closedIds.has(o.id) && !removedIds.has(o.id) && !isNotStarted(o));
-    const host = document.getElementById('databookDocsList');
-    if(!host) return;
-    const expandedTitles = captureExpandedOrderCards(host);
-    const modelsCache = {};
-    for(const o of activeOrders){
-      modelsCache[o.id] = await getOrderDataBookModel(o.id);
-    }
+    const [orders, states, removed, modelRows, coverage] = await Promise.all([
+      api('/api/production-orders'), api('/api/custom-records/archive-state'),
+      api('/api/custom-records/completed-hidden'), api('/api/custom-records/databook-model'),
+      api('/api/databook-documents/coverage')
+    ]);
+    if(request !== dataBookLoad) return;
+    const byState = factoryOverview.firstByParent(states), hidden = new Set(removed.map(r => r.parentId));
+    const today = localDateKey();
+    const activeOrders = orders.filter(o => byState.get(o.id)?.status !== 'closed' && !hidden.has(o.id)
+      && o.status !== 'Cancelled' && !factoryOverview.isFutureStart(o,today));
+    const expandedIds = new Set([...host.querySelectorAll('details[open][data-order-id]')].map(node=>node.dataset.orderId));
+    const models = factoryOverview.firstByParent(modelRows);
+    const summaryByOrder = new Map(activeOrders.map(o => [o.id, factoryOverview.documentCoverage(o, coverage, models)]));
     const globalTpls = listDataBookTemplates();
     const tplNames = Object.keys(globalTpls);
 
     // Pre-render structure
     host.innerHTML = activeOrders.map(o => {
-      const model = modelsCache[o.id] || {name:'padrao', keys:dataBookDocCategories.map(c=>c.key)};
-      const keys = new Set(model.keys || []);
+      const {model: savedModel, categories: cats, missing, filled} = summaryByOrder.get(o.id);
+      const model = savedModel || {name:'padrao'};
+      const pct = cats.length ? Math.round(filled * 100 / cats.length) : 100;
+      const tone = pct >= 100 ? 'ok' : filled ? 'warn' : 'bad';
       const opts = [
         `<option value="padrao"${model.name==='padrao'?' selected':''}>Padrão (todas as pastas)</option>`
-      ].concat(tplNames.map(n => `<option value="${n}" ${model.name===n?'selected':''}>${n}</option>`)).join('')
+      ].concat(tplNames.map(n => `<option value="${escapeAssetText(n)}" ${model.name===n?'selected':'' }>${escapeAssetText(n)}</option>`)).join('')
         + `<option value="__manage__">⚙ Gerenciar modelos…</option>`;
-      const cats = dataBookDocCategories.filter(c => keys.has(c.key));
-      return `<details class="tf-acc databook-op" data-db-status="pending" data-db-pct="0" id="db-op-${o.id}">
+      return `<details class="tf-acc databook-op" data-db-status="${pct >= 100 ? 'complete' : filled ? 'incomplete' : 'empty'}" data-db-pct="${pct}" data-order-id="${o.id}" id="db-op-${o.id}">
         <summary>
           <div class="db-summary-line">
-            <strong>${o.orderNumber} · <span class="project-work-badge ${o.projectWork==='PRL'?'prl':'prt'}">${o.projectWork||'Obra —'}</span> · ${o.productDescription||o.productCode||''}</strong>
-            <span class="db-pct-badge" id="db-badge-${o.id}">—</span>
+            <strong>${escapeAssetText(o.orderNumber)} · <span class="project-work-badge ${o.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(o.projectWork||'Obra —')}</span> · ${escapeAssetText(o.productDescription||o.productCode||'')}</strong>
+            <span class="db-pct-badge ${tone === 'ok' ? 'ok' : filled ? 'partial' : 'empty'}" id="db-badge-${o.id}">${pct}%</span>
           </div>
-          <span class="muted">${o.customerName||''}</span>
+          <span class="muted">${escapeAssetText(o.customerName||'')}</span>
         </summary>
         <div class="tf-acc-body">
           <div class="toolbar-filters" style="margin-bottom:12px">
@@ -637,9 +582,9 @@ async function loadDataBookDocuments(){
             <button class="btn sm primary" onclick="downloadDataBookZip('${o.id}')">Baixar Data Book ZIP</button>
           </div>
           <div class="db-progress" id="db-prog-${o.id}">
-            <strong>Documentação:</strong> calculando…
-            <div class="bar"><span style="width:0%"></span></div>
-            <div class="db-missing muted" id="db-missing-${o.id}"></div>
+            <strong>Documentação:</strong> ${filled}/${cats.length} pastas com arquivo (${pct}%)
+            <div class="bar"><span class="${tone}" style="width:${pct}%"></span></div>
+            <div class="db-missing muted" id="db-missing-${o.id}">${missing.length ? 'Faltam: ' + missing.map(c=>c.label).join(', ') : 'Todas as pastas do modelo possuem arquivo.'}</div>
           </div>
           <div class="db-checklist" id="db-check-${o.id}"></div>
           <div id="db-cats-${o.id}">
@@ -647,7 +592,7 @@ async function loadDataBookDocuments(){
               <section class="panel databook-doc-category" data-cat="${c.key}" id="db-sec-${o.id}-${c.key}">
                 <div class="db-cat-head">
                   <h4>${c.label}</h4>
-                  <span class="db-cat-status" id="db-st-${o.id}-${c.key}">—</span>
+                  <span class="db-cat-status" id="db-st-${o.id}-${c.key}">${missing.includes(c) ? 'Falta' : 'OK'}</span>
                 </div>
                 <button class="btn sm" onclick="uploadDataBookDoc('${o.id}','${c.key}')">+ Anexar arquivo(s)</button>
                 <div id="dbdocs-${o.id}-${c.key}" class="list"></div>
@@ -658,60 +603,28 @@ async function loadDataBookDocuments(){
       </details>`;
     }).join('') || emptyState('Nenhuma OP','OPs não iniciadas ou encerradas não aparecem aqui.');
 
-    restoreExpandedOrderCards(host, expandedTitles);
-
-    let sumComplete=0, sumIncomplete=0, sumEmpty=0, sumPct=0, counted=0;
-
-    for(const o of activeOrders){
-      const model = modelsCache[o.id];
-      const keys = new Set(model.keys || []);
-      let filled=0, total=0;
-      const missing=[];
-      for(const c of dataBookDocCategories){
-        if(!keys.has(c.key)) continue;
-        total++;
-        await renderDataBookDocAttachments(o.id, c.key, `dbdocs-${o.id}-${c.key}`);
-        await renderLinkedDataBookFiles(o.id, c.key, `dbauto-${o.id}-${c.key}`);
-        const a = document.getElementById(`dbdocs-${o.id}-${c.key}`);
-        const b = document.getElementById(`dbauto-${o.id}-${c.key}`);
-        const has = (a && a.querySelector('.list-item, .file-link, .file-entry')) || (b && b.querySelector('.list-item, .file-link, .file-entry'));
-        const st = document.getElementById(`db-st-${o.id}-${c.key}`);
-        const sec = document.getElementById(`db-sec-${o.id}-${c.key}`);
-        if(has){
-          filled++;
-          if(st){ st.textContent='OK'; st.className='db-cat-status ok'; }
-          if(sec) sec.classList.add('has-files');
-        } else {
-          missing.push(c.label);
-          if(st){ st.textContent='Falta'; st.className='db-cat-status missing'; }
-          if(sec) sec.classList.add('is-empty');
-        }
-      }
-      const pct = total ? Math.round(filled*100/total) : 0;
-      sumPct += pct; counted++;
-      if(total===0 || filled===0) sumEmpty++;
-      else if(pct>=100) sumComplete++;
-      else sumIncomplete++;
-
-      const prog = document.getElementById('db-prog-'+o.id);
-      if(prog){
-        const tone = pct>=100 ? 'ok' : pct===0 ? 'bad' : 'warn';
-        prog.innerHTML = `<strong>Documentação:</strong> ${filled}/${total} pastas com arquivo (${pct}%)
-          <div class="bar"><span class="${tone}" style="width:${pct}%"></span></div>
-          <div class="db-missing muted" id="db-missing-${o.id}">${missing.length? ('Faltam: '+missing.slice(0,6).join(', ')+(missing.length>6?'…':'')) : 'Todas as pastas do modelo possuem arquivo.'}</div>`;
-      }
-      try{ if(typeof paintDataBookChecklistFromDom==='function') paintDataBookChecklistFromDom(o.id); }catch(_){}
-      const badge = document.getElementById('db-badge-'+o.id);
-      if(badge){
-        badge.textContent = pct+'%';
-        badge.className = 'db-pct-badge ' + (pct>=100?'ok':pct===0?'empty':'partial');
-      }
-      const details = document.getElementById('db-op-'+o.id);
-      if(details){
-        details.dataset.dbPct = String(pct);
-        details.dataset.dbStatus = pct>=100 ? 'complete' : (filled===0 ? 'empty' : 'incomplete');
-      }
+    for (const details of host.querySelectorAll('details.databook-op')) {
+      if (expandedIds.has(details.dataset.orderId)) details.open = true;
+      const loadFiles = () => { if (details.open) loadDataBookCardFiles(details, summaryByOrder.get(details.dataset.orderId)); };
+      details.addEventListener('toggle', loadFiles);
+      loadFiles();
     }
+    const intended = pendingDataBookOrder;
+    pendingDataBookOrder = null;
+    if (intended) {
+      const target = document.getElementById('db-op-' + intended);
+      if (target) {
+        document.getElementById('databookStatusFilter').value = '';
+        target.open = true;
+        target.scrollIntoView({block:'start'});
+      } else toast('Esta OP não está disponível em Documentos Data Book.', false);
+    }
+    const stats = [...summaryByOrder.values()];
+    const counted = stats.length;
+    const sumComplete = stats.filter(d => !d.missing.length).length;
+    const sumIncomplete = stats.filter(d => d.missing.length && d.filled).length;
+    const sumEmpty = stats.filter(d => d.missing.length && !d.filled).length;
+    const sumPct = stats.reduce((sum,d) => sum + (d.categories.length ? 100*d.filled/d.categories.length : 100), 0);
 
     // Summary cards
     const avg = counted ? Math.round(sumPct/counted) : 0;
@@ -734,6 +647,22 @@ async function loadDataBookDocuments(){
     setLoading(false);
     enhanceAttachmentLinks('databookDocsList');
   }
+}
+
+async function loadDataBookCardFiles(details, doc){
+  if(details.dataset.files || !doc) return;
+  details.dataset.files = 'loading';
+  const id = details.dataset.orderId;
+  if (typeof renderDataBookChecklist === 'function') renderDataBookChecklist(id, 'db-check-' + id);
+  for (const c of doc.categories) {
+    if (!details.isConnected) return;
+    if (doc.missing.includes(c)) continue;
+    await renderDataBookDocAttachments(id, c.key, `dbdocs-${id}-${c.key}`);
+    if (!details.isConnected) return;
+    await renderLinkedDataBookFiles(id, c.key, `dbauto-${id}-${c.key}`);
+  }
+  details.dataset.files = 'loaded';
+  enhanceAttachmentLinks(details);
 }
 
 function filterDataBookDocsByStatus(){
@@ -874,7 +803,7 @@ function openAdminUserForm(username='',role='Operador',edit=false){if(normalized
 function editAdminUser(encodedName,role){openAdminUserForm(decodeURIComponent(encodedName),roleLabel(role),true);}
 async function saveAdminUser(edit){const username=document.getElementById('adm-user-name')?.value.trim(),role=document.getElementById('adm-user-role')?.value,password=document.getElementById('adm-user-pass')?.value||'';if(!username){toast('Informe o usuário.',false);return;}if(!edit&&password.length<6){toast('A senha deve ter pelo menos 6 caracteres.',false);return;}try{setLoading(true);if(edit){await api(`/api/admin/users/${encodeURIComponent(username)}`,{method:'PUT',body:JSON.stringify({role,password})});}else await api('/api/admin/users',{method:'POST',body:JSON.stringify({username,password,role})});closeModal();toast(edit?'Usuário atualizado':'Usuário criado');if(edit&&String(getSession()?.user||'').toLowerCase()===String(username).toLowerCase()){clearSession();requireAuth();}else loadAdminUsers();}catch(e){toast(e.message||'Erro ao salvar usuário',false);}finally{setLoading(false);}}
 async function deleteAdminUser(encodedName){const username=decodeURIComponent(encodedName);if(!(await modalConfirm(`Excluir o usuário ${username}?`)))return;try{await api(`/api/admin/users/${encodeURIComponent(username)}`,{method:'DELETE'});toast('Usuário excluído');loadAdminUsers();}catch(e){toast(e.message,false);}}
-function loadView(view){if(view==='dashboard')loadDashboard();if(view==='atrasadas')loadAtrasadasReport();setTimeout(()=>enhanceAttachmentLinks(document.querySelector('.view.active')),400);if(view==='orders')loadOrders();if(view==='completed')loadCompletedOrders();if(view==='opimage')loadOpImageBoard();if(view==='calibration')loadCalibrationEquipment();if(view==='maintenance')loadAssetCategories('machine-maintenance');if(view==='equipment-calibration')loadAssetCategories('equipment-calibration');if(view==='equipment-archive')loadEquipmentArchive();if(view==='welding')loadWelding();if(view==='materials'){loadMaterials();}if(view==='databookdocs')loadDataBookDocuments();if(view==='databooks')loadDataBooks();if(view==='lp')loadLpReports();if(view==='operator')loadOperatorFloor();if(view==='traceability')loadTraceabilityHome();if(view==='labor'){loadLaborRatesUI();loadLaborReport();}if(view==='pendencias')loadPendencias();if(view==='audit')loadGlobalAudit();if(view==='adminusers'&&normalizedRole()==='admin')loadAdminUsers();if(view==='procedures'&&typeof loadProcedures==='function')loadProcedures();}
+function loadView(view){if(view==='dashboard')loadDashboard();if(view==='system')factoryOverview.status();if(view==='atrasadas')loadAtrasadasReport();setTimeout(()=>enhanceAttachmentLinks(document.querySelector('.view.active')),400);if(view==='orders')loadOrders();if(view==='completed')loadCompletedOrders();if(view==='opimage')loadOpImageBoard();if(view==='calibration')loadAssetView('calibration-equipment');if(view==='maintenance')loadAssetView('machine-maintenance');if(view==='equipment-calibration')loadAssetView('equipment-calibration');if(view==='equipment-archive')loadEquipmentArchive();if(view==='welding')loadWelding();if(view==='materials'){loadMaterials();}if(view==='databookdocs')loadDataBookDocuments();if(view==='databooks')loadDataBooks();if(view==='lp')loadLpReports();if(view==='operator')loadOperatorFloor();if(view==='traceability')loadTraceabilityHome();if(view==='labor'){loadLaborRatesUI();loadLaborReport();}if(view==='pendencias')loadPendencias();if(view==='audit')loadGlobalAudit();if(view==='adminusers'&&normalizedRole()==='admin')loadAdminUsers();if(view==='procedures'&&typeof loadProcedures==='function')loadProcedures();}
 function refreshAll(){const active=document.querySelector('.nav-btn.active');if(active)loadView(active.dataset.view);toast('Atualizado');}
 async function resetOpForRework(orderId,opId){try{await api(`/api/production-orders/${orderId}/operations/${opId}/reset-rework`,{method:'POST'});toast('Operação liberada para retrabalho');showOrder(orderId);loadOrders();}catch(e){toast(e.message,false);}}
 
@@ -937,6 +866,7 @@ async function loadOperatorFloor(){
       }
     }
   }catch(e){
+    document.getElementById('operatorOrderList').textContent = 'Não foi possível carregar as OPs. Clique em Atualizar para tentar novamente.';
     toast('Erro ao carregar tela do operador: ' + e.message, false);
   }finally{
     setLoading(false);
@@ -1634,7 +1564,7 @@ async function loadAssetCategories(assetType){
 function openAssetCategory(assetType, categoryId, categoryName){
   window.__assetSelectedCategory[assetType]={id:categoryId,name:categoryName||''};
   setAssetCategoryUi(assetType,'items',window.__assetSelectedCategory[assetType]);
-  loadAssetRecords(assetType);
+  return loadAssetRecords(assetType);
 }
 function backToAssetCategories(assetType){
   window.__assetSelectedCategory[assetType]=null;
@@ -2276,219 +2206,13 @@ function closeOrderDetail(){
   el.innerHTML = '';
 }
 
-/* ===== Etapa 1: Central de pendências + custos no Dashboard ===== */
-
-function _pendBadge(id, n){
-  const el = document.getElementById(id);
-  if(!el) return;
-  el.textContent = String(n);
-  el.classList.toggle('hidden', !n);
+function loadPendencias(){ return factoryOverview.pending(); }
+async function openOrderPendencias(id){
+  try {
+    const order = await api('/api/production-orders/' + encodeURIComponent(id));
+    factoryOverview.openOrderTasks(order.orderNumber);
+  } catch(e) { toast(e.message, false); }
 }
-
-function filterPendenciasLists(){
-  const q = (document.getElementById('pendenciasSearch')?.value || '').toLowerCase().trim();
-  const work = document.getElementById('pendenciasWork')?.value || '';
-  document.querySelectorAll('#view-pendencias .list .list-item[data-pend]').forEach(el => {
-    const text = (el.dataset.pend || el.textContent || '').toLowerCase();
-    const w = el.dataset.work || '';
-    const okQ = !q || text.includes(q);
-    const okW = !work || w === work;
-    el.style.display = (okQ && okW) ? '' : 'none';
-  });
-}
-
-async function _quickDataBookPct(orderId){
-  // Regra única de contagem (anexo manual + vínculo automático): js/databook-checklist.js
-  if(typeof getDataBookStats==='function'){ try{ return await getDataBookStats(orderId); }catch{} }
-  try{
-    const model = await getOrderDataBookModel(orderId);
-    const keys = new Set(model.keys || dataBookDocCategories.map(c => c.key));
-    const cats = dataBookDocCategories.filter(c => keys.has(c.key));
-    if(!cats.length) return { pct: 100, filled: 0, total: 0, missing: [] };
-    let filled = 0;
-    const missing = [];
-    // parallel checks
-    await Promise.all(cats.map(async c => {
-      try{
-        const files = await api(`/api/attachments/databook-docs/${orderId}?category=${encodeURIComponent(c.key)}`);
-        if(files && files.length) filled++;
-        else missing.push(c.label);
-      }catch{
-        missing.push(c.label);
-      }
-    }));
-    const pct = Math.round(filled * 100 / cats.length);
-    return { pct, filled, total: cats.length, missing };
-  }catch{
-    return { pct: 0, filled: 0, total: 0, missing: [] };
-  }
-}
-
-async function loadPendencias(){
-  const lateHost = document.getElementById('pendLateList');
-  const docHost = document.getElementById('pendDocList');
-  const valHost = document.getElementById('pendValList');
-  const laborHost = document.getElementById('pendLaborBox');
-  const cards = document.getElementById('pendenciasSummaryCards');
-  if(lateHost) lateHost.innerHTML = '<div class="list-item">Carregando…</div>';
-
-  try{
-    const today = new Date(new Date().toDateString());
-    const [orders, states, hiddenCompleted, laborEntries] = await Promise.all([
-      api('/api/production-orders'),
-      api('/api/custom-records/archive-state'),
-      api('/api/custom-records/completed-hidden'),
-      api('/api/custom-records/order-labor').catch(()=>[])
-    ]);
-
-    const hiddenIds = new Set((hiddenCompleted||[]).map(r => r.parentId || r.ParentId));
-    const reopenedIds = new Set((states||[]).filter(st => (st.status||st.Status)==='reopened').map(st => st.parentId||st.ParentId));
-    const active = (orders||[]).filter(o => (o.status !== 'Completed' || reopenedIds.has(o.id)) && !hiddenIds.has(o.id));
-
-    // Late OPs
-    const late = [];
-    active.forEach(o => {
-      const end = o.dateEnd ? new Date(o.dateEnd + 'T00:00:00') : null;
-      if(end && !Number.isNaN(end.getTime()) && end < today && o.status !== 'Completed'){
-        const days = Math.max(1, Math.round((today - end) / 86400000));
-        late.push({ o, days });
-      }
-    });
-    late.sort((a,b) => b.days - a.days);
-
-    if(lateHost){
-      lateHost.innerHTML = late.length ? late.map(({o, days}) => `
-        <div class="list-item clickable-row" data-pend="${o.orderNumber} ${o.customerName||''} ${o.productDescription||''}" data-work="${o.projectWork||''}" onclick="document.querySelector('.nav-btn[data-view=orders]')?.click(); setTimeout(()=>showOrder && showOrder('${o.id}'), 200)">
-          <div class="db-summary-line"><strong>${o.orderNumber}</strong><span class="late-days">${days}d atraso</span></div>
-          <span><span class="project-work-badge ${o.projectWork==='PRL'?'prl':'prt'}">${o.projectWork||'Obra'}</span> ${o.productDescription||o.productCode||''} · Fim ${datePt(o.dateEnd)}</span>
-        </div>`).join('') : emptyState('Nenhuma OP atrasada','Tudo dentro do prazo.');
-    }
-    _pendBadge('pendLateBadge', late.length);
-
-    // Validades — reuse dashboard loaders if available
-    if(valHost){
-      valHost.innerHTML = '<div class="list-item">Verificando validades…</div>';
-      try{
-        // Prefer existing DOM content after loading validity into a temp approach
-        if(typeof loadValidityAlerts === 'function'){
-          // loadValidityAlerts writes to dashValidityAlerts; copy after
-          const prev = document.getElementById('dashValidityAlerts');
-          await loadValidityAlerts();
-          const html = prev ? prev.innerHTML : '';
-          // Also external equipment
-          if(typeof loadExternalEquipmentDashboard === 'function') await loadExternalEquipmentDashboard();
-          const ext = document.getElementById('dashExternalEquipment');
-          const parts = [];
-          if(html && !html.includes('Tudo em dia') && !html.includes('Nenhum')) parts.push(html);
-          if(ext && ext.innerHTML && !ext.innerHTML.includes('Nenhum') && !ext.innerHTML.includes('Carregando')){
-            parts.push('<div class="muted" style="margin:8px 0 4px">Equipamentos externos</div>' + ext.innerHTML);
-          }
-          valHost.innerHTML = parts.join('') || emptyState('Validades em dia','Nenhum alerta de calibração/manutenção no momento.');
-          const n = valHost.querySelectorAll('.list-item, .validity-alert').length;
-          const empty = (valHost.textContent||'').includes('em dia') || (valHost.textContent||'').includes('Nenhum');
-          _pendBadge('pendValBadge', empty ? 0 : n);
-        } else {
-          valHost.innerHTML = emptyState('Indisponível','Módulo de validades não carregado.');
-          _pendBadge('pendValBadge', 0);
-        }
-      }catch(e){
-        valHost.innerHTML = `<div class="list-item" style="color:var(--danger)">${e.message||e}</div>`;
-        _pendBadge('pendValBadge', 0);
-      }
-    }
-
-    // Data Book incompleto (limit to 40 active OPs)
-    if(docHost){
-      docHost.innerHTML = '<div class="list-item">Calculando documentação…</div>';
-      const sample = active.slice(0, 40);
-      const incomplete = [];
-      for(let i=0;i<sample.length;i+=4){
-        const batch = sample.slice(i,i+4);
-        await Promise.all(batch.map(async o => {
-          const info = await _quickDataBookPct(o.id);
-          if(info.total > 0 && info.pct < 100){
-            incomplete.push({ o, info });
-          }
-        }));
-      }
-      incomplete.sort((a,b) => a.info.pct - b.info.pct);
-      docHost.innerHTML = incomplete.length ? incomplete.map(({o, info}) => `
-        <div class="list-item clickable-row" data-pend="${o.orderNumber} databook ${info.pct}" data-work="${o.projectWork||''}"
-          onclick="document.querySelector('.nav-btn[data-view=databookdocs]')?.click()">
-          <div class="db-summary-line"><strong>${o.orderNumber}</strong><span class="db-pct-badge ${info.pct===0?'empty':'partial'}">${info.pct}%</span></div>
-          <span>${info.filled}/${info.total} pastas · Faltam: ${(info.missing||[]).slice(0,4).join(', ')}${(info.missing||[]).length>4?'…':''}</span>
-        </div>`).join('') : emptyState('Documentação em dia','Nenhuma OP ativa com Data Book incompleto (amostra).');
-      _pendBadge('pendDocBadge', incomplete.length);
-    }
-
-    // Labor cost summary
-    const ordersById = {};
-    (orders||[]).forEach(o => ordersById[o.id]=o);
-    let totalHours = 0, totalCost = 0;
-    (laborEntries||[]).forEach(e => {
-      const h = parseFloat(e.hours||e.Hours||0)||0;
-      const rate = parseFloat(e.hourlyRate??e.rate??0)||0;
-      const cost = parseFloat(e.totalCost??e.total??(h*rate))||0;
-      totalHours += h;
-      totalCost += cost;
-    });
-    if(laborHost){
-      laborHost.innerHTML = `
-        <div class="list-item"><strong>Total de horas apontadas</strong><span>${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:2})} h</span></div>
-        <div class="list-item"><strong>Custo total de mão de obra</strong><span>${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</span></div>
-        <div class="list-item"><button class="btn sm primary" onclick="document.querySelector('.nav-btn[data-view=labor]')?.click()">Abrir Horas e custos</button></div>`;
-    }
-
-    const valN = parseInt(document.getElementById('pendValBadge')?.textContent||'0',10)||0;
-    const docN = parseInt(document.getElementById('pendDocBadge')?.textContent||'0',10)||0;
-    if(cards){
-      cards.innerHTML = `
-        <div class="card hold"><div class="label">OPs atrasadas</div><div class="value">${late.length}</div></div>
-        <div class="card ${docN?'warning':''}"><div class="label">Data Book incompleto</div><div class="value">${docN}</div></div>
-        <div class="card ${valN?'warning':''}"><div class="label">Validades / equipamentos</div><div class="value">${valN}</div></div>
-        <div class="card success"><div class="label">Custo mão de obra</div><div class="value" style="font-size:20px">${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</div><div class="card-foot muted">${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h apontadas</div></div>`;
-    }
-
-    filterPendenciasLists();
-  }catch(e){
-    toast('Erro ao carregar pendências: '+(e.message||e), false);
-    if(lateHost) lateHost.innerHTML = `<div class="list-item" style="color:var(--danger)">${e.message||e}</div>`;
-  }
-}
-
-/** Complemento do Dashboard: custos + faixa de pendências (leve) */
-async function enrichDashboardManagement(orders, lateCount){
-  const costHost = document.getElementById('dashCostCards');
-  const strip = document.getElementById('dashPendenciasStrip');
-  try{
-    const laborEntries = await api('/api/custom-records/order-labor').catch(()=>[]);
-    let totalHours = 0, totalCost = 0;
-    (laborEntries||[]).forEach(e => {
-      const h = parseFloat(e.hours||e.Hours||0)||0;
-      const rate = parseFloat(e.hourlyRate??e.rate??0)||0;
-      const cost = parseFloat(e.totalCost??e.total??(h*rate))||0;
-      totalHours += h;
-      totalCost += cost;
-    });
-    if(costHost){
-      costHost.innerHTML = `
-        <div class="card success"><div class="label">Custo mão de obra</div><div class="value" style="font-size:22px">${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</div><div class="card-foot muted">${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h</div></div>
-        <div class="card ${lateCount?'hold':''} clickable" onclick="document.querySelector('.nav-btn[data-view=pendencias]')?.click()"><div class="label">OPs atrasadas</div><div class="value">${lateCount||0}</div><div class="card-foot muted">Ver central de pendências</div></div>
-        <div class="card clickable" onclick="document.querySelector('.nav-btn[data-view=labor]')?.click()"><div class="label">Horas & custos</div><div class="value" style="font-size:18px">Abrir</div><div class="card-foot muted">Relatório completo</div></div>`;
-    }
-
-    if(strip){
-      const items = [];
-      if(lateCount) items.push(`<div class="list-item clickable-row" onclick="document.querySelector('.nav-btn[data-view=pendencias]')?.click()"><strong>${lateCount} OP(s) atrasada(s)</strong><span>Priorize prazos na Central de pendências</span></div>`);
-      items.push(`<div class="list-item clickable-row" onclick="document.querySelector('.nav-btn[data-view=labor]')?.click()"><strong>Mão de obra: ${typeof formatBRL==='function'?formatBRL(totalCost):('R$ '+totalCost.toFixed(2))}</strong><span>${totalHours.toLocaleString('pt-BR',{maximumFractionDigits:1})} h apontadas no sistema</span></div>`);
-      if(!lateCount) items.unshift(`<div class="list-item"><strong>Sem OPs atrasadas</strong><span>Continue acompanhando documentação e validades</span></div>`);
-      strip.innerHTML = items.join('');
-    }
-  }catch(e){
-    if(strip) strip.innerHTML = `<div class="list-item" style="color:var(--danger)">Não foi possível carregar custos/pendências: ${e.message||e}</div>`;
-  }
-}
-
 
 /* ===== PWA install + modo app ===== */
 let _deferredPwaPrompt = null;

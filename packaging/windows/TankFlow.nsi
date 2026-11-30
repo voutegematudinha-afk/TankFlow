@@ -86,10 +86,12 @@ Section "TankFlow"
   SetShellVarContext current
   SetOutPath "$INSTDIR\app"
   File /r "${PAYLOAD}/*"
+  Delete "$INSTDIR\app\wwwroot\js\app.legacy.js"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe"
   CreateShortcut "$DESKTOP\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe"
   WriteRegStr HKCU "${UninstallKey}" "DisplayName" "TankFlow"
+  WriteRegStr HKCU "${UninstallKey}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UninstallKey}" "UninstallString" '$\"$INSTDIR\Desinstalar.exe$\"'
   WriteRegStr HKCU "${UninstallKey}" "DisplayIcon" "$INSTDIR\app\TankFlow.exe"
   WriteRegStr HKCU "${UninstallKey}" "InstallLocation" "$INSTDIR"

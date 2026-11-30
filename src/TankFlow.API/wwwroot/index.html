@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=0.4.0" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -51,7 +51,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <span id="apiStatus" class="status-dot">●</span> API conectada
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.0</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -85,58 +85,24 @@
       <section id="view-adminusers" class="view">
         <div class="panel"><h3>Usuários e perfis de acesso</h3><p class="muted">Admin pode criar usuários, alterar perfil e redefinir senha. Perfis disponíveis: Admin, Qualidade, Operador e Somente leitura.</p><div class="toolbar"><button class="btn primary" onclick="openAdminUserForm()">+ Novo usuário</button></div><div id="adminUsersList" class="list"></div></div>
       </section>
+      <section id="view-system" class="view">
+        <div class="panel">
+          <h3>POLO TankFlow · Diagnóstico</h3>
+          <div id="factorySystemStatus" aria-live="polite"></div>
+          <div class="toolbar"><button type="button" class="btn" onclick="factoryOverview.status()">Verificar novamente</button></div>
+        </div>
+        <div class="panel">
+          <h3>O que mudou na versão 0.4.0</h3>
+          <p>Dashboard e Central de Pendências, consulta em lote dos Data Books e backup de segurança antes da atualização local.</p>
+        </div>
+      </section>
       <section id="view-dashboard" class="view active">
         <div class="dashboard-cockpit-intro"><div><span class="cockpit-kicker">POLO · CONTROLE DE PRODUÇÃO</span><h2>Visão geral da fábrica</h2><p>Prioridades operacionais, prazos e acompanhamento das obras em um só lugar.</p></div><div class="cockpit-live-tag"><span class="cockpit-live-dot"></span> Indicadores operacionais</div></div>
-        <!-- KPIs principais -->
-        <div class="cards" id="dashCards"></div>
-
-        <!-- Obras + Qualidade -->
-        <div class="cards project-cards" id="dashProjectCards"></div>
-        <div class="cards" id="dashQualityCards"></div>
-        <div class="cards" id="dashCostCards"></div>
-
-        <div class="panel" id="dashPendenciasPanel">
-          <h3>Pendências rápidas</h3>
-          <p class="muted">Resumo do que exige atenção agora. Veja tudo em <strong>Central de pendências</strong>.</p>
-          <div id="dashPendenciasStrip" class="list"><div class="list-item">Carregando…</div></div>
-        </div>
-
-        <!-- Resumo visual de progresso -->
-        <div class="panel dash-progress-panel">
-          <h3>Distribuição da produção</h3>
-          <div id="dashProgressBars" class="dash-progress-bars">
-            <div class="list-item">Carregando...</div>
-          </div>
-        </div>
-
-        <!-- Alertas críticos em destaque -->
-        <div class="grid-2">
-          <div class="panel">
-            <h3>OPs atrasadas <span id="dashLateCount" class="alert-count hidden">0</span></h3>
-            <div id="dashAlerts" class="list"></div>
-          </div>
-          <div class="panel">
-            <h3>OPs ativas recentes</h3>
-            <div id="dashOrders" class="list"></div>
-          </div>
-        </div>
-
-        <!-- Equipamentos e validades -->
-        <div class="grid-2">
-          <div class="panel external-equipment-panel">
-            <h3>Equipamentos externos <span id="externalEquipmentCount" class="alert-count hidden">0</span></h3>
-            <p class="muted validity-help">Enviados para manutenção ou calibração fora da fábrica.</p>
-            <div id="dashExternalEquipment" class="list">
-              <div class="list-item">Carregando acompanhamento...</div>
-            </div>
-          </div>
-          <div class="panel validity-panel">
-            <h3>Validades a vencer <span id="validityAlertCount" class="alert-count hidden">0</span></h3>
-            <p class="muted validity-help">Calibração e manutenção com vencimento em até 7 dias ou já vencidas.</p>
-            <div id="dashValidityAlerts" class="list">
-              <div class="list-item">Carregando validades...</div>
-            </div>
-          </div>
+        <div id="factoryDashboard" aria-live="polite"></div>
+        <div class="panel external-equipment-panel">
+          <h3>Equipamentos externos <span id="externalEquipmentCount" class="alert-count hidden">0</span></h3>
+          <p class="muted">Enviados para manutenção ou calibração fora da fábrica.</p>
+          <div id="dashExternalEquipment" class="list"></div>
         </div>
       </section>
 
@@ -184,33 +150,23 @@
       
       <!-- CENTRAL DE PENDÊNCIAS -->
       <section id="view-pendencias" class="view">
-        <div class="cards" id="pendenciasSummaryCards"></div>
-        <div class="toolbar-filters">
-          <input type="search" id="pendenciasSearch" placeholder="Filtrar pendências..." oninput="filterPendenciasLists()" />
-          <select id="pendenciasWork" onchange="filterPendenciasLists()">
-            <option value="">Todas as obras</option>
-            <option value="PRT">PRT</option>
-            <option value="PRL">PRL</option>
-          </select>
-          <button class="btn" type="button" onclick="loadPendencias()">Atualizar</button>
-        </div>
-        <div class="grid-2">
-          <div class="panel">
-            <h3>OPs atrasadas <span id="pendLateBadge" class="alert-count hidden">0</span></h3>
-            <div id="pendLateList" class="list"></div>
-          </div>
-          <div class="panel">
-            <h3>Data Book incompleto <span id="pendDocBadge" class="alert-count hidden">0</span></h3>
-            <div id="pendDocList" class="list"></div>
-          </div>
-        </div>
         <div class="panel">
-          <h3>Validades e equipamentos <span id="pendValBadge" class="alert-count hidden">0</span></h3>
-          <div id="pendValList" class="list"></div>
-        </div>
-        <div class="panel">
-          <h3>Custo de mão de obra (resumo)</h3>
-          <div id="pendLaborBox" class="list"></div>
+          <h3>Fila de trabalho</h3>
+          <p class="muted">Prazos e validades dos próximos 7 dias, bloqueios e documentação incompleta. Uma pendência pode aparecer em mais de uma faixa, como crítica e atrasada.</p>
+          <div class="toolbar-filters">
+            <input type="search" id="pendenciasSearch" aria-label="Pesquisar pendências" placeholder="Buscar OP, TAG ou responsável…" oninput="factoryOverview.renderPending(true)" />
+            <select id="pendenciasType" aria-label="Origem" onchange="factoryOverview.renderPending(true)">
+              <option value="">Todas as origens</option><option value="orders">Produção</option>
+              <option value="documents">Data Book</option><option value="maintenance">Manutenção</option><option value="calibration">Calibração</option>
+            </select>
+            <select id="pendenciasWork" aria-label="Obra" onchange="factoryOverview.renderPending(true)">
+              <option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option>
+            </select>
+            <button class="btn" type="button" onclick="loadPendencias()">Atualizar</button>
+          </div>
+          <div id="factoryPendingTabs" class="toolbar factory-tabs" aria-label="Faixas de urgência"></div>
+          <div id="factoryPendingList" aria-live="polite"></div>
+          <div id="factoryPendingPages" class="toolbar"></div>
         </div>
       </section>
 
@@ -224,7 +180,7 @@
             <option value="Não iniciada">Não iniciada</option>
             <option value="Em andamento">Em andamento</option>
             <option value="Atrasada">Atrasada</option>
-            <option value="Concluída">Concluída</option>
+            <option value="Em HOLD">Em HOLD</option>
           </select>
         </div>
         <div class="panel">
@@ -244,6 +200,7 @@
             </thead>
             <tbody id="ordersTable"></tbody>
           </table>
+          <div class="toolbar" id="orderListPages" aria-live="polite"></div>
         </div>
         <div id="orderDetail" class="panel hidden"></div>
       </section>
@@ -498,7 +455,8 @@
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/app.main.js?v=20261130-painel-ops-32"></script>
+  <script src="js/factory-overview.js?v=0.4.0"></script>
+  <script src="js/app.main.js?v=0.4.0"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
   <script src="js/search.js?v=20261129-search01"></script>

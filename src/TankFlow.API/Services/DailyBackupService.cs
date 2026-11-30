@@ -19,6 +19,9 @@ public sealed class DailyBackupService : BackgroundService
     private readonly IConfiguration _config;
     private readonly ILogger<DailyBackupService> _logger;
     private readonly RestoreGate _restoreGate;
+    private DateTimeOffset? _lastFailedAt;
+    private readonly object _statusLock = new();
+    internal DateTimeOffset? LastFailedAt { get { lock (_statusLock) return _lastFailedAt; } }
 
     public DailyBackupService(
         IWebHostEnvironment env,
@@ -38,16 +41,20 @@ public sealed class DailyBackupService : BackgroundService
         {
             try
             {
-                await CreateDailyIfNeededAsync(stoppingToken);
+                var backup = await CreateDailyIfNeededAsync(stoppingToken);
+                if (backup is not null) await MirrorAsync(backup, stoppingToken);
+                lock (_statusLock) _lastFailedAt = null;
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
             {
+                lock (_statusLock) _lastFailedAt = DateTimeOffset.UtcNow;
                 _logger.LogError(ex, "Falha no backup automático diário do TankFlow.");
             }
 
             try
             {
-                await Task.Delay(TimeSpan.FromHours(6), stoppingToken);
+                await Task.Delay(TimeSpan.FromMinutes(15), stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -56,7 +63,7 @@ public sealed class DailyBackupService : BackgroundService
         }
     }
 
-    private static bool IsValidDailyBackup(string path)
+    internal static bool HasReadableDatabase(string path)
     {
         try
         {
@@ -85,23 +92,27 @@ public sealed class DailyBackupService : BackgroundService
         }
     }
 
-    private async Task CreateDailyIfNeededAsync(CancellationToken token)
+    private async Task<string?> CreateDailyIfNeededAsync(CancellationToken token)
     {
+        if (TimeOnly.TryParseExact(_config["Backup:DailyAt"], "HH:mm", out var scheduled)
+            && TimeOnly.FromDateTime(DateTime.Now) < scheduled)
+            return null;
+
         using var lease = await _restoreGate.EnterWriteAsync(token);
-        if (_restoreGate.Unavailable) return;
+        if (_restoreGate.Unavailable) return null;
         if (!_config.GetValue("Backup:DailyEnabled", true))
-            return;
+            return null;
 
         if (!string.Equals(
                 _config["Database:Provider"] ?? "Sqlite",
                 "Sqlite",
                 StringComparison.OrdinalIgnoreCase))
-            return;
+            return null;
 
         var dbPath = TankFlowBackupEndpoints.DatabasePath(_env, _config);
 
         if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath))
-            return;
+            return null;
 
         var folder = TankFlowBackupEndpoints.BackupFolder(_env, _config);
         Directory.CreateDirectory(folder);
@@ -112,8 +123,8 @@ public sealed class DailyBackupService : BackgroundService
         // Verifica se o backup do dia já existe e é válido.
         if (File.Exists(destination))
         {
-            if (IsValidDailyBackup(destination))
-                return;
+            if (HasReadableDatabase(destination))
+                return destination;
 
             try
             {
@@ -164,7 +175,7 @@ public sealed class DailyBackupService : BackgroundService
         if (lastError is not null)
             throw lastError;
 
-        if (!IsValidDailyBackup(destination))
+        if (!HasReadableDatabase(destination))
         {
             throw new IOException(
                 "Backup diário criado, mas inválido: ZIP sem banco SQLite íntegro.");
@@ -210,8 +221,38 @@ public sealed class DailyBackupService : BackgroundService
             }
         }
 
-        _logger.LogInformation(
-            "Backup diário do TankFlow criado: {FileName}",
-            name);
+        _logger.LogInformation("Backup diário do TankFlow criado: {FileName}", name);
+        return destination;
+    }
+
+    private async Task MirrorAsync(string source, CancellationToken token)
+    {
+        var configured = _config["Backup:MirrorFolder"];
+        if (string.IsNullOrWhiteSpace(configured)) return;
+        if (!Path.IsPathFullyQualified(configured))
+            throw new IOException("A pasta da cópia externa do backup precisa de um caminho absoluto.");
+        var mirror = Path.GetFullPath(configured);
+        var target = Path.Combine(mirror, Path.GetFileName(source));
+        if (string.Equals(Path.GetFullPath(source), target, OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return;
+
+        Directory.CreateDirectory(mirror);
+        if (File.Exists(target) && new FileInfo(target).Length == new FileInfo(source).Length
+            && File.GetLastWriteTimeUtc(target) == File.GetLastWriteTimeUtc(source) && HasReadableDatabase(target)) return;
+        var temporary = target + "." + Guid.NewGuid().ToString("N") + ".partial";
+        try
+        {
+            await using (var input = File.OpenRead(source))
+            await using (var output = File.Open(temporary, FileMode.CreateNew, FileAccess.Write))
+                await input.CopyToAsync(output, token);
+            File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(source));
+            File.Move(temporary, target, overwrite:true);
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 }
