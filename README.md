@@ -36,7 +36,17 @@ cd src/TankFlow.API
 dotnet run
 ```
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3dc71b93438014ff19dc120de2b7db06c871a7a80242b0cacc5aefb7ef0b1f25 -->
+
 Swagger: `https://localhost:7xxx/swagger`
+
+### Testes de integração
+
+Na raiz do projeto, execute `dotnet test TankFlow.sln`. Os testes usam um banco e anexos temporários e verificam OPs, inspeção, retrabalho, Data Book e backup/restauração.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ---
 
@@ -118,7 +128,13 @@ GET /api/dashboard
 - **Qualidade**: `/api/inspections` e retrabalho em `/api/production-orders/{id}/operations/{opId}/reset-rework`
 
 <!-- /coderabbit-ai-generated:v1 -->
-- **Data Book**: `/api/production-orders/{id}/databook`, `/api/databooks`
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f05dfe80e321e70ebff7cd41536bdfa11bc12846717f5a8f3c080620627884fa -->
+
+- **Data Book**: `/api/production-orders/{id}/databook`, `/api/databooks` e `/api/databooks/{id}/pdf`. O PDF é um resumo gerado a partir do registro salvo; os documentos anexos são baixados separadamente em ZIP.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Soldagem**: `/api/welding/wps`, `/api/welding/welders`
 - **Materiais**: `/api/materials`, `/api/materials/lots`
 - **Work Centers**: `/api/workcenters`

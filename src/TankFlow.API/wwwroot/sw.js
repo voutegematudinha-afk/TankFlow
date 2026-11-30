@@ -1,5 +1,5 @@
 /* TankFlow service worker — shell offline + cache de assets estáticos */
-const CACHE = 'tankflow-cleanup-20261130';
+const CACHE = 'tankflow-databook-pdf-20261130';
 const ASSETS = [
   '/',
   '/index.html',

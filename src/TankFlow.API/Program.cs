@@ -159,3 +159,6 @@ app.MapTankFlowEndpoints(tankFlowSessions);
 app.MapTankFlowBackupEndpoints(tankFlowSessions);
 
 app.Run();
+
+// Permite testes de integração com o mesmo pipeline HTTP da aplicação.
+public partial class Program { }

@@ -493,6 +493,24 @@ async function completeOp(orderId,opId){try{await api(`/api/production-orders/${
 async function doInspection(orderId,opId,passed){let failureDescription=null;if(!passed){failureDescription=await modalPrompt('Descreva a não conformidade:','Defeito detectado na inspeção');if(failureDescription===null)return;}try{await api('/api/inspections',{method:'POST',body:JSON.stringify({productionOrderId:orderId,operationId:opId,inspectionType:'Visual + LP',passed,inspectorId:'INSP-UI',failureDescription})});toast(passed?'Inspeção aprovada':'Inspeção reprovada — OP colocada em Hold');showOrder(orderId);loadOrders();loadDashboard();}catch(e){toast(e.message,false);}}
 async function completeOrder(id){try{await api(`/api/production-orders/${id}/complete`,{method:'POST'});await api('/api/custom-records/archive-state',{method:'POST',body:JSON.stringify({id,parentId:id,status:'completed',updatedAt:new Date().toISOString()})});toast('OP finalizada');document.getElementById('orderDetail')?.classList.add('hidden');loadOrders();loadDashboard();loadCompletedOrders();}catch(e){toast(e.message,false);}}
 async function genDataBook(id){try{const r=await api(`/api/production-orders/${id}/databook`,{method:'POST'});toast('Data Book gerado: '+r.id);loadDataBooks();}catch(e){toast(e.message,false);}}
+async function downloadDataBookSummary(orderId){
+  try{
+    const records=await api(`/api/production-orders/${orderId}/databooks`);
+    let id=records[0]?.id;
+    if(!id){
+      if(!clientRoleCanWrite(`/api/production-orders/${orderId}/databook`,'POST')) throw new Error('Peça à qualidade ou ao administrador para gerar o resumo primeiro.');
+      const created=await api(`/api/production-orders/${orderId}/databook`,{method:'POST'});
+      id=created.id;
+    }
+    const session=getSession()||{};
+    const res=await fetch(`/api/databooks/${encodeURIComponent(id)}/pdf`,{headers:{'X-TankFlow-Session':session.token||''}});
+    if(!res.ok) throw new Error('Não foi possível baixar o resumo PDF.');
+    const url=URL.createObjectURL(await res.blob());
+    const a=document.createElement('a'); a.href=url; a.download='DataBook-resumo.pdf'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast('Resumo PDF do Data Book baixado.');
+  }catch(e){toast(e.message||String(e),false);}
+}
 function openCreateOrder(){if(!assertCanWrite())return;document.getElementById('modal').classList.remove('hidden');document.getElementById('modalContent').innerHTML=`<h2>Nova Ordem de Produção</h2><div class="form-group"><label>Número da OP</label><input id="f-number" value="OP-2026-${String(Date.now()).slice(-4)}"/></div><div class="form-group"><label>Código do Produto</label><input id="f-code" value="TQ-50000L-A516"/></div><div class="form-group"><label>Descrição</label><input id="f-desc" value="Tanque 50.000L ASTM A516 Gr.70"/></div><div class="form-group"><label>Cliente</label><input id="f-cust" value="Cliente Industrial"/></div><div class="form-group"><label>Ordem de compra</label><input id="f-po" placeholder="Número da OC/compra"/></div><div class="form-group"><label>Responsável pela obra</label><input id="f-responsible" placeholder="Nome do responsável"/></div><div class="form-group"><label>Obra <span class="required">*</span></label><select id="f-projectWork" required><option value="">Selecione a obra</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select></div><div class="form-group"><label>Data de início</label><input id="f-start" type="date" required/></div><div class="form-group"><label>Data de fim prevista</label><input id="f-end" type="date" required/></div><div class="form-group"><label>Quantidade</label><input id="f-qty" type="number" value="1"/></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="createOrder()">Criar OP</button></div>`;}
 async function createOrder(){try{const start=document.getElementById('f-start').value,end=document.getElementById('f-end').value,projectWork=document.getElementById('f-projectWork')?.value||'';if(!projectWork){toast('Selecione a obra PRT ou PRL.',false);return;}if(!start||!end){toast('Informe as datas de início e fim',false);return;}if(end<start){toast('A data de fim deve ser igual ou posterior à data de início',false);return;}const body={orderNumber:document.getElementById('f-number').value,productId:crypto.randomUUID(),productCode:document.getElementById('f-code').value,productDescription:document.getElementById('f-desc').value,quantity:Number(document.getElementById('f-qty').value)||1,customerName:document.getElementById('f-cust').value};const created=await api('/api/production-orders',{method:'POST',body:JSON.stringify(body)});const id=created.id||created.Id;await api('/api/custom-records/order-meta',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:id,dateStart:start,dateEnd:end,purchaseOrder:document.getElementById('f-po').value,responsible:document.getElementById('f-responsible').value,projectWork})});closeModal();toast('OP criada com sucesso');loadOrders();loadDashboard();}catch(e){toast(e.message,false);}}
 function closeModal(){document.getElementById('modal').classList.add('hidden');}
@@ -778,6 +796,7 @@ async function loadDataBooks(){
           <span>${o.customerName||'Cliente não informado'} · Modelo: <strong>${model.name==='padrao'?'Padrão':model.name}</strong> · ${filled}/${total} pastas</span>
           <div class="toolbar" style="margin-top:8px">
             <button class="btn sm primary" onclick="downloadDataBookZip('${o.id}')">Download ZIP</button>
+            ${o.status==='Completed'?`<button class="btn sm" onclick="downloadDataBookSummary('${o.id}')">Resumo PDF</button>`:''}
             <button class="btn sm" onclick="document.querySelector('.nav-btn[data-view=databookdocs]')?.click()">Completar docs</button>
             <button class="btn sm danger" onclick="deleteDataBook('${o.id}')">Excluir da lista</button>
           </div>
