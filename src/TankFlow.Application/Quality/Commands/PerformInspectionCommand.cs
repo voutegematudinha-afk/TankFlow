@@ -25,7 +25,8 @@ public class PerformInspectionHandler : IRequestHandler<PerformInspectionCommand
 
     public async Task<Guid> Handle(PerformInspectionCommand request, CancellationToken cancellationToken)
     {
-        var inspectionNumber = $"INSP-{DateTime.UtcNow:yyyyMMddHHmmss}";
+        // Mantém data legível e adiciona entropia para inspeções no mesmo segundo.
+        var inspectionNumber = $"INSP-{DateTime.UtcNow:yyyyMMdd}-{Guid.NewGuid():N}";
         var inspection = Inspection.Create(
             inspectionNumber,
             request.ProductionOrderId,
@@ -41,10 +42,11 @@ public class PerformInspectionHandler : IRequestHandler<PerformInspectionCommand
             inspection.Fail(request.InspectorId, request.FailureDescription ?? "Não conformidade detectada", request.Notes);
         }
 
+        // O registro e os eventos que alteram a OP compartilham a mesma transação.
+        await using var transaction = await _context.BeginTransactionAsync(cancellationToken);
         _context.Inspections.Add(inspection);
         await _context.SaveChangesAsync(cancellationToken);
-
-        // Os eventos aplicam HOLD em caso de falha ou liberam a operação se aprovada.
+        await transaction.CommitAsync(cancellationToken);
 
         return inspection.Id;
     }

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using TankFlow.Domain.Materials;
 using TankFlow.Domain.Production;
 using TankFlow.Domain.Quality;
@@ -19,5 +20,6 @@ public interface IApplicationDbContext
     DbSet<MaterialCertificate> MaterialCertificates { get; }
     DbSet<Domain.Quality.DataBook> DataBooks { get; }
 
+    Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

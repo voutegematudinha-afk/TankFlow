@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using TankFlow.Application.Common.Interfaces;
 using TankFlow.Domain.Materials;
 using TankFlow.Domain.Production;
@@ -203,6 +204,9 @@ public class TankFlowDbContext : DbContext, IApplicationDbContext
                 v => v.Split("||", StringSplitOptions.RemoveEmptyEntries).ToList());
         });
     }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        Database.BeginTransactionAsync(cancellationToken);
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {

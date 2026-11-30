@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
+using TankFlow.API.Services;
 
 namespace TankFlow.API.Endpoints;
 
@@ -19,7 +20,13 @@ public static class TankFlowBackupEndpoints
         var cs = config["Database:Sqlite"] ?? "Data Source=tankflow.db";
         var source = new SqliteConnectionStringBuilder(cs).DataSource;
         if (string.IsNullOrWhiteSpace(source) || source == ":memory:") return "";
-        return Path.IsPathRooted(source) ? source : Path.GetFullPath(Path.Combine(env.ContentRootPath, source));
+        // O SQLite resolve caminhos relativos a partir do diretório de trabalho do processo.
+        return Path.GetFullPath(source);
+    }
+    public static Task RecoverInterruptedRestoreAsync(IWebHostEnvironment env, IConfiguration config)
+    {
+        var uploads = Path.Combine(env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot"), "uploads");
+        return RestoreService.RecoverAsync(BackupFolder(env, config), DatabasePath(env, config), uploads);
     }
     private static bool IsAdmin(HttpContext context, ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> sessions, out string username)
     {
@@ -125,7 +132,7 @@ public static class TankFlowBackupEndpoints
             foreach (var old in Directory.GetFiles(dir, "TankFlow_backup_*.zip").OrderByDescending(File.GetLastWriteTimeUtc).Skip(retention)) { try { File.Delete(old); } catch { } }
             return (IResult)Results.File(await File.ReadAllBytesAsync(path), "application/zip", name);
         }).DisableAntiforgery();
-        app.MapPost("/api/backup/restore", async (HttpContext ctx, IFormFile backup, IWebHostEnvironment env, IConfiguration config) =>
+        app.MapPost("/api/backup/restore", async (HttpContext ctx, IFormFile backup, IWebHostEnvironment env, IConfiguration config, RestoreGate restoreGate) =>
         {
             if (!IsAdmin(ctx, sessions, out var user)) return (IResult)Results.Json(new { message = "Acesso restrito ao Admin." }, statusCode: 403);
             if (backup is null || backup.Length == 0 || backup.Length > 500 * 1024 * 1024) return (IResult)Results.BadRequest("Arquivo vazio ou acima de 500 MB.");
@@ -146,15 +153,16 @@ public static class TankFlowBackupEndpoints
                     archive = new ZipArchive(File.OpenRead(input), ZipArchiveMode.Read);
                     var entry = archive.GetEntry("database/tankflow.db") ?? archive.GetEntry("tankflow.db") ?? archive.GetEntry("database.db");
                     if (entry is null) { archive.Dispose(); return (IResult)Results.BadRequest("ZIP não contém arquivo de banco reconhecido."); }
-                    dbFile = Path.Combine(temp, "restore.db"); entry.ExtractToFile(dbFile, true);
                     uploadEntries = archive.Entries.Where(e => e.FullName.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrEmpty(e.Name)).ToList();
                     long expandedSize = entry.Length;
+                    if (expandedSize > 1024L * 1024L * 1024L) return (IResult)Results.BadRequest("ZIP excede 1 GB descompactado.");
                     foreach (var e in uploadEntries)
                     {
-                        expandedSize += e.Length;
                         var relative = e.FullName.Substring("uploads/".Length).Replace('\\', '/');
-                        if (Path.IsPathRooted(relative) || relative.Split('/').Any(x => x == "..") || expandedSize > 1024L * 1024L * 1024L) { archive.Dispose(); return (IResult)Results.BadRequest("ZIP contém caminho inválido ou excede 1 GB descompactado."); }
+                        if (Path.IsPathRooted(relative) || relative.Split('/').Any(x => x == "..") || e.Length > 1024L * 1024L * 1024L - expandedSize) { archive.Dispose(); return (IResult)Results.BadRequest("ZIP contém caminho inválido ou excede 1 GB descompactado."); }
+                        expandedSize += e.Length;
                     }
+                    dbFile = Path.Combine(temp, "restore.db"); entry.ExtractToFile(dbFile, true);
                 }
                 var sig = new byte[16];
                 await using (var check = File.OpenRead(dbFile)) { if (check.Length < 16) { archive?.Dispose(); return (IResult)Results.BadRequest("Arquivo de banco inválido."); } await check.ReadExactlyAsync(sig); }
@@ -168,31 +176,10 @@ public static class TankFlowBackupEndpoints
                     var tableCount = Convert.ToInt32(await schema.ExecuteScalarAsync());
                     if (tableCount != 2) { archive?.Dispose(); return (IResult)Results.BadRequest("Backup rejeitado: estrutura não reconhecida do TankFlow."); }
                 }
-                var pre = Path.Combine(dir, $"TankFlow_pre_restore_{DateTime.Now:yyyyMMdd_HHmmss}.zip");
-                await CreateBackupArchiveAsync(dbPath, uploadsPath, pre);
-                SqliteConnection.ClearAllPools();
-                // Restaurar pela API do SQLite mantém o banco e o WAL consistentes,
-                // inclusive quando existem conexões abertas na aplicação.
-                var sourceBuilder = new SqliteConnectionStringBuilder { DataSource = dbFile, Mode = SqliteOpenMode.ReadOnly };
-                var targetBuilder = new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadWrite };
-                await using (var sourceDb = new SqliteConnection(sourceBuilder.ToString()))
-                await using (var targetDb = new SqliteConnection(targetBuilder.ToString()))
-                {
-                    await sourceDb.OpenAsync();
-                    await targetDb.OpenAsync();
-                    sourceDb.BackupDatabase(targetDb);
-                }
-                foreach (var entry in uploadEntries)
-                {
-                    var relative = entry.FullName.Substring("uploads/".Length).Replace('\\', '/');
-                    var dest = Path.GetFullPath(Path.Combine(uploadsPath, relative.Replace('/', Path.DirectorySeparatorChar)));
-                    var uploadRoot = Path.GetFullPath(uploadsPath) + Path.DirectorySeparatorChar;
-                    if (!dest.StartsWith(uploadRoot, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Caminho de anexo fora da pasta de uploads.");
-                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                    await using var source = entry.Open(); await using var target = File.Create(dest); await source.CopyToAsync(target);
-                }
+                var pre = await RestoreService.RestoreAsync(dbFile, uploadEntries, dbPath, uploadsPath, dir, restoreGate);
                 archive?.Dispose();
-                await RecordAuditAsync(dbPath, user, "backup_restored", "Restauração concluída a partir de " + Path.GetFileName(backup.FileName) + "; backup pré-restauração: " + Path.GetFileName(pre));
+                try { await RecordAuditAsync(dbPath, user, "backup_restored", "Restauração concluída a partir de " + Path.GetFileName(backup.FileName) + "; backup pré-restauração: " + Path.GetFileName(pre)); }
+                catch { /* A restauração já concluída não deve ser relatada como falha de auditoria. */ }
                 return (IResult)Results.Ok(new { message = "Banco restaurado. Backup anterior criado automaticamente.", restoredBy = user, preRestoreBackup = Path.GetFileName(pre) });
             }
             catch (Exception ex) { return (IResult)Results.Problem("Falha ao restaurar backup: " + ex.Message); }

@@ -9,7 +9,13 @@ especializado para fábricas de tanques, vasos de pressão, silos e equipamentos
 
 ## Status
 
-**Build anterior: Succeeded – 0 Errors (antes das alterações 8.1–8.5; build atual pendente de verificação)**
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6f138eb595424c7a8f4ade46d2d98745260e7fcb4db3658ba7c12b029862d07a -->
+
+O projeto utiliza .NET 10. Execute os testes de integração antes de distribuir uma nova versão.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Módulos implementados
 
@@ -156,7 +162,13 @@ Na primeira execução o sistema cria:
 ## Arquitetura
 
 Clean Architecture + DDD + Domain Events + MediatR  
-.NET 9 | EF Core | SQLite (demo) / SQL Server (produção)
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:116d8b6497c80bc34e6756f0772ea67c26ec9e3085cf6c595683036d2eee4d57 -->
+
+.NET 10 | EF Core | SQLite; o uso de SQL Server requer validação específica.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Integração PCP ↔ SGQ é o coração do sistema:  
 **qualidade não é um módulo isolado — ela controla o fluxo de produção**.
@@ -179,11 +191,23 @@ Integração PCP ↔ SGQ é o coração do sistema:
 - Centros de Trabalho removido do menu.
 - Nova área de Relatórios de LP, por OP, com anexos de imagens.
 
-**Nota:** esta versão contém alterações de código-fonte. O ambiente de edição não possui SDK .NET, então a compilação da API e os testes de execução precisam ser feitos em um ambiente com .NET 9 instalado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9d8acf218b4767db192481bc68c5f3364e569a2b8a864ee6a2b69eb165a4c5c3 -->
+
+A compilação e os testes do projeto requerem o SDK .NET 10.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Como executar a versão modificada
 
-1. Instale o SDK .NET 9.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:32ed557128885c006bb031e5949be4d2869fc3b53762c1a04c4b3bf86929ec92 -->
+
+1. Instale o SDK .NET 10.
+
+<!-- /coderabbit-ai-generated:v1 -->
 2. Abra um terminal dentro de `src/TankFlow.API`.
 3. Execute `dotnet run`.
 4. Abra o endereço local mostrado no terminal.
@@ -197,13 +221,34 @@ Integração PCP ↔ SGQ é o coração do sistema:
 - **Restauração:** aceita ZIP completo ou banco SQLite; verifica assinatura, integridade e tabelas TankFlow; gera backup pré-restauração e registra evento na auditoria.
 - **Validação:** validação server-side de OP (campos e duplicidade), inspeções (OP/operação/inspetor e descrição de falha), anexos (limite 50 MB e extensões permitidas) e tipos de registros personalizados.
 
-**Observação de verificação:** este ambiente não possui SDK .NET 9; as alterações não puderam ser compiladas nem executadas aqui. Faça backup manual antes de testar a restauração e valide o projeto em ambiente com .NET 9 instalado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:42433a0020e6a12b7b891803f04e0829d8df97a490b4821471fed3a8035a21ed -->
+
+**Observação histórica:** o ciclo 8.1–8.5 foi inicialmente entregue sem execução dos testes. Para validar a versão atual, use o SDK .NET 10 e execute os testes de integração em dados de teste.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Backups e restauração
 
 - O botão **Backup** gera e baixa um ZIP com uma cópia consistente do SQLite e os arquivos em `wwwroot/uploads`.
 - **Backups / Restaurar** permite listar backups salvos e baixar um arquivo; a restauração aceita ZIP completo ou arquivo `.db`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:176caccc7e3f34b3a3c3561028ed4cf254e9263377ae813a5bb76b86676d9fea -->
+
 - Antes de restaurar, o TankFlow cria um backup pré-restauração. O arquivo enviado passa por validação de assinatura SQLite, integridade e tabelas essenciais.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e8729e4c10fd839ec7eab9103c35d4e160bcf8983578942aeca00ebb229c0268 -->
+
+- Durante a criação de backup e a restauração, as demais chamadas à API aguardam para manter o banco e os anexos consistentes. Se uma restauração for interrompida, o sistema tenta recuperar o backup anterior ao reiniciar.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- Bancos SQLite recebem um histórico de esquema. A versão zero marca o início do histórico sem remover dados antigos; futuras alterações precisam ser declaradas e testadas. Um backup com versão de esquema desconhecida é recusado e o estado anterior é recuperado.
+- Quando o caminho do SQLite é relativo, o backup usa o mesmo diretório de trabalho usado pelo banco. Confira esse caminho ao mudar a forma de iniciar o aplicativo.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Backup automático diário está ligado por padrão e é acionado quando um Admin entra no sistema. A retenção padrão é de 30 arquivos diários.
 
 

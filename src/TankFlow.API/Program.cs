@@ -7,6 +7,7 @@ using TankFlow.API.Endpoints;
 using TankFlow.API.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<RestoreGate>();
 builder.Services.AddHostedService<DailyBackupService>();
 
 builder.Services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
@@ -41,6 +42,27 @@ builder.Services.AddSwaggerGen(c =>
 });
 
 var app = builder.Build();
+
+// Uma restauração interrompida precisa ser revertida antes de aceitar requisições.
+await TankFlowBackupEndpoints.RecoverInterruptedRestoreAsync(app.Environment, app.Configuration);
+var restoreGate = app.Services.GetRequiredService<RestoreGate>();
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
+    var isBackupOperation = HttpMethods.IsPost(context.Request.Method) &&
+        (context.Request.Path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase) ||
+         context.Request.Path.Equals("/api/backup/create", StringComparison.OrdinalIgnoreCase));
+    using var lease = isBackupOperation
+        ? await restoreGate.EnterWriteAsync(context.RequestAborted)
+        : await restoreGate.EnterReadAsync(context.RequestAborted);
+    if (restoreGate.Unavailable)
+    {
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        await context.Response.WriteAsync("Restauração incompleta. Reinicie o TankFlow para recuperar os dados.");
+        return;
+    }
+    await next();
+});
 
 // Sessões server-side, autorização por perfil e proteção de login.
 var tankFlowSessions = new ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)>();
@@ -145,6 +167,11 @@ using (var scope = app.Services.CreateScope())
     db.Database.EnsureCreated();
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS TankFlowCustomRecords (Id TEXT PRIMARY KEY, RecordType TEXT NOT NULL, ParentId TEXT NOT NULL, Payload TEXT NOT NULL, UpdatedAt TEXT NOT NULL)");
     db.Database.ExecuteSqlRaw("CREATE TABLE IF NOT EXISTS TankFlowAttachments (Id TEXT PRIMARY KEY, ParentType TEXT NOT NULL, ParentId TEXT NOT NULL, Category TEXT NOT NULL, FileName TEXT NOT NULL, StoredName TEXT NOT NULL, ContentType TEXT, UploadedAt TEXT NOT NULL)");
+    if (db.Database.IsSqlite())
+    {
+        var path = TankFlowBackupEndpoints.DatabasePath(app.Environment, app.Configuration);
+        if (!string.IsNullOrWhiteSpace(path)) await SqliteSchemaUpgrader.ApplyAsync(path);
+    }
     await DatabaseSeed.SeedAsync(db);
 }
 

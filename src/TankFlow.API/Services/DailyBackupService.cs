@@ -18,15 +18,18 @@ public sealed class DailyBackupService : BackgroundService
     private readonly IWebHostEnvironment _env;
     private readonly IConfiguration _config;
     private readonly ILogger<DailyBackupService> _logger;
+    private readonly RestoreGate _restoreGate;
 
     public DailyBackupService(
         IWebHostEnvironment env,
         IConfiguration config,
-        ILogger<DailyBackupService> logger)
+        ILogger<DailyBackupService> logger,
+        RestoreGate restoreGate)
     {
         _env = env;
         _config = config;
         _logger = logger;
+        _restoreGate = restoreGate;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -84,6 +87,8 @@ public sealed class DailyBackupService : BackgroundService
 
     private async Task CreateDailyIfNeededAsync(CancellationToken token)
     {
+        using var lease = await _restoreGate.EnterWriteAsync(token);
+        if (_restoreGate.Unavailable) return;
         if (!_config.GetValue("Backup:DailyEnabled", true))
             return;
 
