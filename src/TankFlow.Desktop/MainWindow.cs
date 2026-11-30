@@ -156,7 +156,9 @@ internal sealed class MainWindow : Form
                     ui.Post(_ =>
                     {
                         if (!_closing && !IsDisposed)
-                            MessageBox.Show(this, $"O download foi interrompido ({reason}). Tente salvar em outra pasta, como Documentos.",
+                            MessageBox.Show(this, reason is CoreWebView2DownloadInterruptReason.ServerUnauthorized or CoreWebView2DownloadInterruptReason.ServerForbidden
+                                ? "O servidor recusou o download. Saia do TankFlow, entre novamente e tente baixar o arquivo."
+                                : $"O download foi interrompido ({reason}).",
                                 "TankFlow", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }, null);
                 };

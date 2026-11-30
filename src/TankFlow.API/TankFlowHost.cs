@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using TankFlow.Application.Common.Interfaces;
 using TankFlow.Application.Production.Commands;
@@ -71,6 +72,8 @@ public static class TankFlowHost
         // Sessões server-side, autorização por perfil e proteção de login.
         var tankFlowSessions = new ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)>();
         var loginAttempts = new ConcurrentDictionary<string, (int Count, DateTime WindowStart)>();
+        // The download cookie has no value outside this running process.
+        var dataBookProtector = new EphemeralDataProtectionProvider().CreateProtector("TankFlow.DataBookDownload.v1");
         static string NormalizeRole(string role) => role.Trim().ToLowerInvariant() switch
         {
             "admin" or "administrador" or "administrator" => "Admin",
@@ -127,11 +130,13 @@ public static class TankFlowHost
                     return;
                 }
                 context.Response.StatusCode = StatusCodes.Status204NoContent;
+                DataBookDownloadSession.Clear(context);
                 return;
             }
             if (path.StartsWithSegments("/api") && !path.StartsWithSegments("/api/auth/config-hint"))
             {
                 var token = context.Request.Headers["X-TankFlow-Session"].FirstOrDefault();
+                if (string.IsNullOrEmpty(token)) token = DataBookDownloadSession.Read(context.Request, dataBookProtector);
                 if (string.IsNullOrWhiteSpace(token) || !tankFlowSessions.TryGetValue(token, out var session) || session.ExpiresAt <= DateTime.UtcNow)
                 {
                     if (!string.IsNullOrWhiteSpace(token)) tankFlowSessions.TryRemove(token, out _);
@@ -186,7 +191,7 @@ public static class TankFlowHost
         }
 
         // Endpoints organizados em TankFlow.API/Endpoints
-        app.MapTankFlowEndpoints(tankFlowSessions);
+        app.MapTankFlowEndpoints(tankFlowSessions, dataBookProtector);
         app.MapTankFlowBackupEndpoints(tankFlowSessions);
 
         return app;

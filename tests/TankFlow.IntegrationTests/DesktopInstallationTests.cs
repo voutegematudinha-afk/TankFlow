@@ -37,8 +37,9 @@ public sealed class DesktopInstallationTests
             var address = new Uri(Assert.Single(addresses));
             Assert.Equal("127.0.0.1", address.Host);
             using var client = new HttpClient { BaseAddress = address };
+            using var nativeDownload = new HttpClient { BaseAddress = address };
             Assert.Equal("TankFlow desktop fixture", await client.GetStringAsync("/"));
-            using var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "admin", password });
+            using var login = await nativeDownload.PostAsJsonAsync("/api/auth/login", new { username = "admin", password });
             login.EnsureSuccessStatusCode();
             var loginBody = await login.Content.ReadFromJsonAsync<JsonElement>();
             client.DefaultRequestHeaders.Add("X-TankFlow-Session", loginBody.GetProperty("token").GetString());
@@ -63,6 +64,33 @@ public sealed class DesktopInstallationTests
             Assert.NotNull(zip.GetEntry("database/tankflow.db"));
             Assert.Null(zip.GetEntry("appsettings.json"));
             Assert.Single(Directory.GetFiles(Path.Combine(data, "backups"), "*.zip"));
+
+            using var orderResponse = await client.PostAsJsonAsync("/api/production-orders", new
+            {
+                orderNumber = "OP-DOWNLOAD",
+                productId = Guid.NewGuid(),
+                productCode = "TQ",
+                productDescription = "Teste ZIP",
+                quantity = 1
+            });
+            orderResponse.EnsureSuccessStatusCode();
+            var order = await orderResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var zipRoute = $"/api/databook-documents/{order.GetProperty("id").GetGuid()}/zip?categories=indice";
+            using var anonymous = new HttpClient { BaseAddress = address };
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(zipRoute)).StatusCode);
+            using (var directZip = new ZipArchive(await nativeDownload.GetStreamAsync(zipRoute)))
+            {
+                Assert.NotNull(directZip.GetEntry("00 - INDICE/"));
+                Assert.NotNull(directZip.GetEntry("LEIA-ME_GERACAO.txt"));
+            }
+            using var crossSite = new HttpRequestMessage(HttpMethod.Get, zipRoute);
+            crossSite.Headers.Add("Sec-Fetch-Site", "same-site");
+            Assert.Equal(HttpStatusCode.Unauthorized, (await nativeDownload.SendAsync(crossSite)).StatusCode);
+            using var cookieOnly = new HttpRequestMessage(HttpMethod.Get, "/api/production-orders");
+            cookieOnly.Headers.TryAddWithoutValidation("Cookie", login.Headers.GetValues("Set-Cookie").Single().Split(';')[0]);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.SendAsync(cookieOnly)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync("/api/auth/logout", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await nativeDownload.GetAsync(zipRoute)).StatusCode);
             await app.StopAsync();
         }
         finally

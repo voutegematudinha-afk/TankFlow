@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using MediatR;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using TankFlow.Application.Common.Interfaces;
 using TankFlow.Application.DataBook;
@@ -101,7 +102,8 @@ public static class TankFlowEndpointExtensions
 
     public static void MapTankFlowEndpoints(
         this WebApplication app,
-        ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> tankFlowSessions)
+        ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> tankFlowSessions,
+        IDataProtector dataBookProtector)
     {
 app.MapPost("/api/auth/login", async (HttpRequest request, IConfiguration config, IHostEnvironment env) =>
 {
@@ -139,6 +141,7 @@ app.MapPost("/api/auth/login", async (HttpRequest request, IConfiguration config
     }
     var token = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     tankFlowSessions[token] = (match.Username, match.Role, DateTime.UtcNow.AddHours(8));
+    DataBookDownloadSession.Issue(request.HttpContext, dataBookProtector, token);
     return Results.Ok(new { user = match.Username, role = match.Role, token });
 });
 
