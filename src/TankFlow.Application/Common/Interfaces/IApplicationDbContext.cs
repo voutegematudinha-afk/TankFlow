@@ -10,7 +10,6 @@ public interface IApplicationDbContext
 {
     DbSet<ProductionOrder> ProductionOrders { get; }
     DbSet<Inspection> Inspections { get; }
-    DbSet<NonConformance> NonConformances { get; }
     DbSet<WorkCenter> WorkCenters { get; }
     DbSet<Wps> WpsList { get; }
     DbSet<Pqr> Pqrs { get; }

@@ -13,16 +13,19 @@ especializado para fábricas de tanques, vasos de pressão, silos e equipamentos
 
 ### Módulos implementados
 
-| Módulo              | Status      | Destaques |
-|---------------------|-------------|-----------|
-| PCP                 | Completo    | OP, roteiro, apontamento, Hold, materiais com Heat Number |
-| SGQ                 | Completo    | Inspeções, NCR automática, CAPA, disposição |
-| Integração PCP↔SGQ  | Completo    | Eventos de domínio (falha → Hold + NCR / aprovação → libera / disposição → libera Hold) |
-| Gestão de Soldagem  | Completo    | WPS, PQR, Qualificação de Soldadores |
-| Materiais           | Completo    | Material, Lote, Heat Number, Certificados 3.1/3.2 |
-| Work Centers        | Completo    | Capacidade por centro (Calandra, Solda, NDT, Hidro, Pintura...) |
-| Data Book           | Completo    | Geração automática ao final da OP |
-| Dashboard           | Básico      | Contadores de produção + qualidade + alertas de Hold |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e919a6f178af481f8cbcf2fc11fb6f9a733ff32d20d56b2fdd5f1c3630936a81 -->
+
+| Módulo | Destaques |
+|---|---|
+| PCP | Ordens, operações, apontamentos, HOLD e materiais com Heat Number |
+| Qualidade | Inspeções e retrabalho integrado ao fluxo de produção |
+| Soldagem e materiais | WPS, soldadores, lotes e certificados |
+| Data Book | Documentos e geração para OP concluída |
+| Dashboard | Indicadores de produção, prazos e pendências |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ---
 
@@ -78,20 +81,19 @@ POST /api/inspections
   "failureDescription": "Porosidade na solda longitudinal"
 }
 ```
-→ Sistema automaticamente:
-- Coloca a OP em **OnHold**
-- Cria **NCR**
+<!-- coderabbit-ai-generated:v1 -->
 
-### 5. Disposição da NCR (Rework)
+<!-- coderabbit-ai-generated-section:v1:04945aca4c440b8189d6d5adaf238763ed49589534176d35daac5e5c0ed43731 -->
+
+A falha coloca a OP em **OnHold**.
+
+### 5. Liberar a operação para retrabalho
 ```http
-POST /api/non-conformances/{ncrId}/dispose
-{
-  "disposition": "Rework",
-  "notes": "Retrabalho da junta",
-  "user": "ENG-QUALIDADE"
-}
+POST /api/production-orders/{id}/operations/{opId}/reset-rework
 ```
-→ OP é **liberada do HOLD** automaticamente
+A operação deve ter falhado na inspeção e a OP deve estar em HOLD. A rota libera a OP para retrabalho.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### 6. Concluir OP e gerar Data Book
 ```http
@@ -109,7 +111,13 @@ GET /api/dashboard
 ## Endpoints principais
 
 - **PCP**: `/api/production-orders`, release, start/complete operation, issue material, complete
-- **SGQ**: `/api/inspections`, `/api/non-conformances` (+ dispose, capa, close)
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6d8d7a6770fa4ccc4d330e11e7e61009a2974775fcf2ce48a1c769b7511844a3 -->
+
+- **Qualidade**: `/api/inspections` e retrabalho em `/api/production-orders/{id}/operations/{opId}/reset-rework`
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Data Book**: `/api/production-orders/{id}/databook`, `/api/databooks`
 - **Soldagem**: `/api/welding/wps`, `/api/welding/welders`
 - **Materiais**: `/api/materials`, `/api/materials/lots`
@@ -142,7 +150,13 @@ Integração PCP ↔ SGQ é o coração do sistema:
 
 - OPs agora aceitam datas de início/fim previstas, ordem de compra e responsável pela obra.
 - Lista de OPs mostra cliente, OC, produto, datas e situação calculada (em andamento, atrasada ou concluída).
-- Menu SGQ renomeado para NCRs e a lista ativa oculta NCRs fechadas.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cde00e617d440bd4e25fe7697e12cf9580ab44ab6c8e6b86d756ff20bacfb09a -->
+
+- A interface de qualidade mantém inspeções, documentos e Data Books.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Nova área Data Books (estrutura preparada para receber o modelo documental).
 - Soldadores podem ser cadastrados pela interface e ter arquivos RQPS, EPS e CQS anexados.
 - Materiais podem ser cadastrados por OP e receber certificados de qualidade anexos.

@@ -23,6 +23,7 @@ public class DataBook : AggregateRoot
     public List<string> NdtReports { get; private set; } = new();
     public List<string> InspectionReports { get; private set; } = new();
     public List<string> HydrostaticTest { get; private set; } = new();
+    // Preserva a leitura dos dados históricos e a compatibilidade da API.
     public List<string> NonConformances { get; private set; } = new();
 
     private DataBook() { }
@@ -48,7 +49,6 @@ public class DataBook : AggregateRoot
     public void AddNdtReport(string info) => NdtReports.Add(info);
     public void AddInspection(string info) => InspectionReports.Add(info);
     public void AddHydrostatic(string info) => HydrostaticTest.Add(info);
-    public void AddNcr(string info) => NonConformances.Add(info);
 
     public void Finalize(string filePath)
     {

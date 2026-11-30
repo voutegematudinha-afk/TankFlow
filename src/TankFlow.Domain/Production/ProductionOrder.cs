@@ -175,7 +175,7 @@ public class ProductionOrder : AggregateRoot
     }
 
     /// <summary>
-    /// Chamado após CAPA / disposição da NCR.
+    /// Libera a OP para retomar a produção após a resolução da pendência.
     /// Integração PCP ← SGQ
     /// </summary>
     public void ReleaseFromHold(string user, string notes = "")

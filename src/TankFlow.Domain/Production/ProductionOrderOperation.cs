@@ -84,7 +84,7 @@ public class ProductionOrderOperation : Entity
     }
 
     /// <summary>
-    /// Após disposição Rework da NCR, operação volta para Ready para retrabalho.
+    /// A operação volta para Ready para retrabalho após falha de inspeção.
     /// </summary>
     public void ResetForRework()
     {

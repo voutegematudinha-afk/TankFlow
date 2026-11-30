@@ -51,16 +51,6 @@ public class GenerateDataBookHandler : IRequestHandler<GenerateDataBookCommand, 
                 dataBook.AddInspection(line);
         }
 
-        // Coleta NCRs
-        var ncrs = await _context.NonConformances
-            .Where(n => n.ProductionOrderId == order.Id)
-            .ToListAsync(ct);
-
-        foreach (var ncr in ncrs)
-        {
-            dataBook.AddNcr($"{ncr.NcrNumber} | {ncr.Severity} | {ncr.Status} | {ncr.Description}");
-        }
-
         // Simula geração de arquivo
         var fileName = $"DataBook_{order.OrderNumber}_{DateTime.UtcNow:yyyyMMddHHmmss}.pdf";
         dataBook.Finalize($"/databooks/{fileName}");
