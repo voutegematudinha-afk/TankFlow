@@ -182,6 +182,7 @@ public sealed class TankFlowTests : IDisposable
         var attachment = (await uploaded.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
         using var backupResponse = await _client.PostAsJsonAsync("/api/backup/create", new { });
         backupResponse.EnsureSuccessStatusCode();
+        Assert.Equal("0", backupResponse.Headers.GetValues("X-TankFlow-Missing-Attachments").Single());
         var bytes = await backupResponse.Content.ReadAsByteArrayAsync();
         using (var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read))
         {
@@ -313,13 +314,15 @@ public sealed class TankFlowTests : IDisposable
         using (await second.WaitAsync(TimeSpan.FromSeconds(3))) { }
     }
 
-    [Fact]
-    public async Task BackupWaitsForInFlightApiOperations()
+    [Theory]
+    [InlineData("/api/backup/create")]
+    [InlineData("/api/backup/daily")]
+    public async Task BackupWaitsForInFlightApiOperations(string path)
     {
         await Login();
         var gate = _app.Services.GetRequiredService<RestoreGate>();
         using var read = await gate.EnterReadAsync(CancellationToken.None);
-        var backup = _client.PostAsJsonAsync("/api/backup/create", new { });
+        var backup = _client.PostAsJsonAsync(path, new { });
         await Task.Delay(100);
         Assert.False(backup.IsCompleted);
         read.Dispose();
@@ -603,6 +606,44 @@ public sealed class TankFlowTests : IDisposable
         Assert.Equal(1, await cmd.ExecuteNonQueryAsync());
     }
 
+    [Fact]
+    public async Task BackupReportsMissingAttachmentsAndPreservesRecoverableData()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var present = await UploadDataBookAttachment(order, "presente.txt", "conteudo recuperavel");
+        var absent = await UploadDataBookAttachment(order, "ausente.txt");
+        File.Delete(Path.Combine(_app.Folder, "wwwroot", "uploads", absent.Stored));
+
+        using var response = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("1", response.Headers.GetValues("X-TankFlow-Missing-Attachments").Single());
+        using var zip = new ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()), ZipArchiveMode.Read);
+        Assert.NotNull(zip.GetEntry("database/tankflow.db"));
+        Assert.NotNull(zip.GetEntry("uploads/" + present.Stored));
+        Assert.Null(zip.GetEntry("uploads/" + absent.Stored));
+        using var metadata = await JsonDocument.ParseAsync(zip.GetEntry("backup-info.json")!.Open());
+        Assert.Equal(1, metadata.RootElement.GetProperty("missingAttachments").GetInt32());
+        Assert.Equal(2, (await GetJson($"/api/attachments/databook-docs/{order}")).GetArrayLength());
+        Assert.Equal(1, (await GetJson("/api/system/status")).GetProperty("lastBackupMissingAttachments").GetInt32());
+    }
+
+    [Fact]
+    public async Task SystemStatusHandlesLegacyBackupWithoutAttachmentVerification()
+    {
+        await Login();
+        using var response = await _client.PostAsJsonAsync("/api/backup/create", new { });
+        response.EnsureSuccessStatusCode();
+        var path = Directory.GetFiles(Path.Combine(_app.Folder, "backups"), "TankFlow_*.zip").Single();
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Update))
+        {
+            zip.GetEntry("backup-info.json")!.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry("backup-info.json").Open());
+            await writer.WriteAsync("{\"missingAttachments\":null}");
+        }
+        Assert.Equal(JsonValueKind.Null, (await GetJson("/api/system/status")).GetProperty("lastBackupMissingAttachments").ValueKind);
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(3)]
@@ -776,6 +817,253 @@ public sealed class TankFlowTests : IDisposable
             failWrite ? ValueTask.FromException(new IOException("synthetic zip error")) : inner.WriteAsync(buffer, cancellationToken);
         protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
         public override async ValueTask DisposeAsync() { await inner.DisposeAsync(); GC.SuppressFinalize(this); }
+    }
+
+    [Fact]
+    public async Task CustomRecordCannotOverwriteAnotherTypeOrParent()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var record = Guid.NewGuid();
+        await Post("/api/custom-records/archive-state", new { id = record, parentId = order, status = "closed" });
+        using var conflict = await _client.PostAsJsonAsync("/api/custom-records/completed-hidden", new { id = record, parentId = order });
+        Assert.Equal(HttpStatusCode.Conflict, conflict.StatusCode);
+        var otherOrder = await CreateOrder();
+        using var crossParent = await _client.PostAsJsonAsync("/api/custom-records/archive-state", new { id = record, parentId = otherOrder, status = "reopened" });
+        Assert.Equal(HttpStatusCode.Conflict, crossParent.StatusCode);
+        var state = Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray());
+        Assert.Equal("closed", state.GetProperty("status").GetString());
+        Assert.Empty((await GetJson($"/api/custom-records/completed-hidden?parentId={order}")).EnumerateArray());
+        await Post("/api/custom-records/completed-hidden", new { id = Guid.NewGuid(), parentId = order });
+        Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task MaterialDeletionIsAtomicWithCertificateRecordsAndFiles()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var material = Guid.NewGuid();
+        await Post("/api/custom-records/order-material", new { id = material, parentId = order, materialName = "Chapa", heatNumber = "HT-1" });
+        using var form = new MultipartFormDataContent { { new StringContent("certificado"), "file", "certificado.txt" } };
+        using var upload = await _client.PostAsync($"/api/attachments/material/{material}/certificado", form);
+        upload.EnsureSuccessStatusCode();
+        var url = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString();
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = "CREATE TRIGGER block_material BEFORE DELETE ON TankFlowCustomRecords WHEN OLD.RecordType='order-material' BEGIN SELECT RAISE(ABORT, 'synthetic marker'); END";
+        await cmd.ExecuteNonQueryAsync();
+        using (var fail = await _client.DeleteAsync($"/api/custom-records/order-material/{material}"))
+        {
+            Assert.Equal(HttpStatusCode.InternalServerError, fail.StatusCode);
+            var failure = await fail.Content.ReadFromJsonAsync<JsonElement>();
+            var reference = failure.GetProperty("reference").GetString();
+            var log = await File.ReadAllTextAsync(Path.Combine(_app.Folder, "tankflow-errors.log"));
+            Assert.Contains(reference!, log);
+            Assert.DoesNotContain("synthetic marker", log);
+            Assert.DoesNotContain(TestApp.Password, log);
+        }
+        Assert.Equal("certificado", await _client.GetStringAsync(url));
+        Assert.Single((await GetJson($"/api/custom-records/order-material?parentId={order}")).EnumerateArray());
+        Assert.Single((await GetJson($"/api/attachments/material/{material}")).EnumerateArray());
+        cmd.CommandText = "DROP TRIGGER block_material";
+        await cmd.ExecuteNonQueryAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/custom-records/order-material/{material}")).StatusCode);
+        Assert.Empty((await GetJson($"/api/custom-records/order-material?parentId={order}")).EnumerateArray());
+        Assert.Empty((await GetJson($"/api/attachments/material/{material}")).EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task EquipmentDeletionRollsBackAttachmentsAndArchiveWhenDatabaseRejectsDelete()
+    {
+        await Login();
+        var asset = Guid.NewGuid();
+        var archive = Guid.NewGuid();
+        await Post("/api/custom-records/machine-maintenance", new { id=asset, parentId="machine-maintenance", tag="TESTE" });
+        await Post("/api/custom-records/equipment-archive", new { id=archive, parentId="machine-maintenance", originalId=asset.ToString(), originalType="machine-maintenance" });
+        using var form = new MultipartFormDataContent { { new StringContent("arquivo equipamento"), "file", "manutencao.txt" } };
+        using var upload = await _client.PostAsync($"/api/attachments/machine-maintenance/{asset}/maintenance-document", form);
+        upload.EnsureSuccessStatusCode();
+        var url=(await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString();
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var cmd=connection.CreateCommand();
+        cmd.CommandText="CREATE TRIGGER block_asset BEFORE DELETE ON TankFlowCustomRecords WHEN OLD.RecordType='machine-maintenance' BEGIN SELECT RAISE(ABORT, 'failure'); END";
+        await cmd.ExecuteNonQueryAsync();
+        Assert.Equal(HttpStatusCode.InternalServerError,(await _client.DeleteAsync($"/api/equipment-archive/{archive}")).StatusCode);
+        Assert.Equal("arquivo equipamento",await _client.GetStringAsync(url));
+        Assert.Single((await GetJson("/api/custom-records/equipment-archive")).EnumerateArray());
+        Assert.Single((await GetJson("/api/custom-records/machine-maintenance")).EnumerateArray());
+        cmd.CommandText="DROP TRIGGER block_asset";
+        await cmd.ExecuteNonQueryAsync();
+        Assert.Equal(HttpStatusCode.NoContent,(await _client.DeleteAsync($"/api/equipment-archive/{archive}")).StatusCode);
+        Assert.Empty((await GetJson("/api/custom-records/equipment-archive")).EnumerateArray());
+        Assert.Empty((await GetJson("/api/custom-records/machine-maintenance")).EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound,(await _client.GetAsync(url)).StatusCode);
+    }
+
+    [Fact]
+    public async Task CompleteAndReopenRollBackWhenArchiveStateCannotBeWritten()
+    {
+        await Login();
+        var order=await CreateOrder();
+        await Post("/api/custom-records/order-process", new { id=Guid.NewGuid(), parentId=order, status="Concluído", approval="Aprovado" });
+        await using var connection=new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var cmd=connection.CreateCommand();
+        cmd.CommandText="CREATE TRIGGER block_archive_insert BEFORE INSERT ON TankFlowCustomRecords WHEN NEW.RecordType='archive-state' BEGIN SELECT RAISE(ABORT, 'failure'); END";
+        await cmd.ExecuteNonQueryAsync();
+        Assert.Equal(HttpStatusCode.InternalServerError,(await _client.PostAsJsonAsync($"/api/production-orders/{order}/complete",new {})).StatusCode);
+        Assert.Equal("Draft",(await GetJson($"/api/production-orders/{order}")).GetProperty("status").GetString());
+        Assert.Empty((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray());
+        cmd.CommandText="DROP TRIGGER block_archive_insert";
+        await cmd.ExecuteNonQueryAsync();
+        await Post($"/api/production-orders/{order}/complete");
+        Assert.Equal("completed",Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray()).GetProperty("status").GetString());
+        cmd.CommandText="CREATE TRIGGER block_archive_update BEFORE UPDATE ON TankFlowCustomRecords WHEN OLD.RecordType='archive-state' BEGIN SELECT RAISE(ABORT, 'failure'); END";
+        await cmd.ExecuteNonQueryAsync();
+        Assert.Equal(HttpStatusCode.InternalServerError,(await _client.PostAsJsonAsync($"/api/production-orders/{order}/reopen",new {})).StatusCode);
+        Assert.Equal("Completed",(await GetJson($"/api/production-orders/{order}")).GetProperty("status").GetString());
+        Assert.Equal("completed",Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray()).GetProperty("status").GetString());
+        cmd.CommandText="DROP TRIGGER block_archive_update";
+        await cmd.ExecuteNonQueryAsync();
+        await Post($"/api/production-orders/{order}/reopen");
+        Assert.Equal("InProgress",(await GetJson($"/api/production-orders/{order}")).GetProperty("status").GetString());
+        Assert.Equal("reopened",Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray()).GetProperty("status").GetString());
+        cmd.CommandText="PRAGMA integrity_check";
+        Assert.Equal("ok",await cmd.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task CategoryArchiveRollsBackIfStateWriteFails()
+    {
+        await Login();
+        var order=await CreateOrder();
+        await using var connection=new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var cmd=connection.CreateCommand();
+        cmd.CommandText="CREATE TRIGGER block_archive_state BEFORE INSERT ON TankFlowCustomRecords WHEN NEW.RecordType='archive-state' BEGIN SELECT RAISE(ABORT, 'failure'); END";
+        await cmd.ExecuteNonQueryAsync();
+        using var fail=await _client.PostAsJsonAsync($"/api/production-orders/{order}/archive-entry",new { category="materials", items=new[] { "certificado" } });
+        Assert.Equal(HttpStatusCode.InternalServerError,fail.StatusCode);
+        Assert.Empty((await GetJson($"/api/custom-records/archive-entry?parentId={order}")).EnumerateArray());
+        Assert.Empty((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray());
+        cmd.CommandText="DROP TRIGGER block_archive_state";
+        await cmd.ExecuteNonQueryAsync();
+        using var success=await _client.PostAsJsonAsync($"/api/production-orders/{order}/archive-entry",new { category="materials", items=new[] { "certificado" } });
+        Assert.Equal(HttpStatusCode.OK,success.StatusCode);
+        Assert.Single((await GetJson($"/api/custom-records/archive-entry?parentId={order}")).EnumerateArray());
+        Assert.Equal("archived",Assert.Single((await GetJson($"/api/custom-records/archive-state?parentId={order}")).EnumerateArray()).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task AttachmentsRejectDeletedSourcesAndLeaveNoOrphanFiles()
+    {
+        await Login();
+        var order=await CreateOrder();
+        var material=Guid.NewGuid();
+        await Post("/api/custom-records/order-material",new {id=material,parentId=order,materialName="Chapa",heatNumber="HT"});
+        Assert.Equal(HttpStatusCode.NoContent,(await _client.DeleteAsync($"/api/custom-records/order-material/{material}")).StatusCode);
+        using (var form=new MultipartFormDataContent { { new StringContent("certificado"),"file","certificado.txt" } })
+        using (var response=await _client.PostAsync($"/api/attachments/material/{material}/certificado",form))
+            Assert.Equal(HttpStatusCode.NotFound,response.StatusCode);
+        Assert.Empty((await GetJson($"/api/attachments/material/{material}")).EnumerateArray());
+        Assert.Equal(HttpStatusCode.NoContent,(await _client.DeleteAsync($"/api/production-orders/{order}")).StatusCode);
+        using var orphanRecord = await _client.PostAsJsonAsync("/api/custom-records/order-material", new { id=Guid.NewGuid(),parentId=order,materialName="Teste",heatNumber="HT" });
+        Assert.Equal(HttpStatusCode.NotFound,orphanRecord.StatusCode);
+        using (var form=new MultipartFormDataContent { { new StringContent("anexo"),"file","anexo.txt" } })
+        using (var response=await _client.PostAsync($"/api/attachments/databook-docs/{order}/indice",form))
+            Assert.Equal(HttpStatusCode.NotFound,response.StatusCode);
+        var uploads=Path.Combine(_app.Folder,"wwwroot","uploads");
+        Assert.Empty(Directory.Exists(uploads) ? Directory.GetFiles(uploads) : Array.Empty<string>());
+    }
+
+    [Fact]
+    public async Task ConcurrentOrderDeleteAndAttachmentUploadLeaveNoDanglingRecords()
+    {
+        await Login();
+        for (var i = 0; i < 5; i++)
+        {
+            var order=await CreateOrder();
+            using var form=new MultipartFormDataContent { { new StringContent("anexo concorrente"),"file","anexo.txt" } };
+            var upload=_client.PostAsync($"/api/attachments/databook-docs/{order}/indice",form);
+            var deletion=_client.DeleteAsync($"/api/production-orders/{order}");
+            using var uploadResult=await upload;
+            using var deleteResult=await deletion;
+            Assert.Equal(HttpStatusCode.NoContent,deleteResult.StatusCode);
+            Assert.True(uploadResult.StatusCode is HttpStatusCode.OK or HttpStatusCode.NotFound,
+                $"Unexpected attachment status: {uploadResult.StatusCode}");
+            Assert.Empty((await GetJson($"/api/attachments/databook-docs/{order}")).EnumerateArray());
+        }
+        var uploads=Path.Combine(_app.Folder,"wwwroot","uploads");
+        Assert.Empty(Directory.Exists(uploads) ? Directory.GetFiles(uploads) : Array.Empty<string>());
+    }
+
+    [Fact]
+    public async Task LegacyDatabaseDownloadIncludesUncheckpointedWalFromConfiguredDatabase()
+    {
+        await Login();
+        var path=Path.Combine(_app.Folder,"test.db");
+        await using var keep=new SqliteConnection($"Data Source={path};Pooling=False");
+        await keep.OpenAsync();
+        await using var command=keep.CreateCommand();
+        command.CommandText="PRAGMA wal_autocheckpoint=0";
+        await command.ExecuteNonQueryAsync();
+        var id=await CreateOrder();
+        Assert.True(File.Exists(path+"-wal") && new FileInfo(path+"-wal").Length>0);
+        using var response=await _client.GetAsync("/api/backup/database");
+        response.EnsureSuccessStatusCode();
+        Assert.Equal("application/octet-stream",response.Content.Headers.ContentType?.MediaType);
+        var exported=Path.Combine(_app.Folder,"export.db");
+        await File.WriteAllBytesAsync(exported,await response.Content.ReadAsByteArrayAsync());
+        await using var copy=new SqliteConnection($"Data Source={exported};Mode=ReadOnly;Pooling=False");
+        await copy.OpenAsync();
+        await using var query=copy.CreateCommand();
+        query.CommandText="SELECT COUNT(*) FROM ProductionOrders WHERE Id=$id";
+        query.Parameters.AddWithValue("$id",id.ToString().ToUpperInvariant());
+        Assert.Equal(1L,await query.ExecuteScalarAsync());
+        query.CommandText="PRAGMA integrity_check";
+        Assert.Equal("ok",await query.ExecuteScalarAsync());
+    }
+
+    [Fact]
+    public async Task ConcurrentUserCreationsDoNotOverwriteEachOther()
+    {
+        await Login();
+        var path=Path.Combine(_app.Folder,"appsettings.json");
+        await File.WriteAllTextAsync(path,JsonSerializer.Serialize(new { Auth = new { Users = new[] { new {Username="teste",Password=TestApp.Password,Role="Admin"} } } }));
+        var responses=await Task.WhenAll(Enumerable.Range(0,8).Select(i =>
+            _client.PostAsJsonAsync("/api/admin/users",new { username=$"user{i}",password="synthetic-secret",role="Operador" })));
+        foreach(var response in responses) { Assert.True(response.IsSuccessStatusCode,await response.Content.ReadAsStringAsync()); response.Dispose(); }
+        using var document=JsonDocument.Parse(await File.ReadAllTextAsync(path));
+        var users=document.RootElement.GetProperty("Auth").GetProperty("Users").EnumerateArray().ToArray();
+        Assert.Equal(9,users.Length);
+        for(var i=0;i<8;i++) Assert.Contains(users,u=>u.GetProperty("Username").GetString()==$"user{i}" && u.GetProperty("Password").GetString()!.StartsWith("pbkdf2$"));
+        Assert.DoesNotContain("synthetic-secret",await File.ReadAllTextAsync(path));
+    }
+
+    [Fact]
+    public async Task UpdatedOrderAndAttachmentPersistAfterRestart()
+    {
+        await Login();
+        var id=await CreateOrder();
+        var attachment=await UploadDataBookAttachment(id,"persistente.txt","arquivo persistente");
+        await Post("/api/custom-records/order-meta",new { id=Guid.NewGuid(),parentId=id,projectWork="PRL" });
+        var folder=_app.Folder;
+        _client.Dispose(); _app.KeepFiles=true; _app.Dispose();
+        using var restarted=new TestApp(folder);
+        using var client=restarted.CreateClient();
+        using var login=await client.PostAsJsonAsync("/api/auth/login",new { username="teste",password=TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Add("X-TankFlow-Session",(await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        var order=await client.GetFromJsonAsync<JsonElement>($"/api/production-orders/{id}");
+        Assert.Equal("PRL",order.GetProperty("customMetadata").GetProperty("projectWork").GetString());
+        Assert.Equal("arquivo persistente",await client.GetStringAsync("/api/attachments/file/"+attachment.Stored));
+        await using var db=new SqliteConnection($"Data Source={Path.Combine(folder,"test.db")};Pooling=False");
+        await db.OpenAsync(); await using var cmd=db.CreateCommand(); cmd.CommandText="PRAGMA integrity_check";
+        Assert.Equal("ok",await cmd.ExecuteScalarAsync());
     }
 
     public void Dispose() { _client.Dispose(); _app.Dispose(); }

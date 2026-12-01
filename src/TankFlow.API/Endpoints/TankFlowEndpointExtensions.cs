@@ -307,11 +307,67 @@ async Task<List<JsonElement>> GetCustomRecords(string recordType, string? parent
     return results;
 }
 
-async Task SaveCustomRecord(string id, string type, string parentId, string payload)
+async Task<int> SaveCustomRecord(string id, string type, string parentId, string payload)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
-    await db.Database.ExecuteSqlRawAsync("INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES({0},{1},{2},{3},{4}) ON CONFLICT(Id) DO UPDATE SET RecordType=excluded.RecordType,ParentId=excluded.ParentId,Payload=excluded.Payload,UpdatedAt=excluded.UpdatedAt", id, type, parentId, payload, DateTime.UtcNow.ToString("O"));
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    var orderTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "order-meta", "order-process", "order-labor", "order-material", "order-welder", "lp-report",
+        "archive-entry", "archive-state", "completed-hidden", "databook-hidden", "databook-model",
+        "section-hidden", "section-hidden-permanent"
+    };
+    if (orderTypes.Contains(type) &&
+        (!Guid.TryParse(parentId, out var orderId) || !await db.ProductionOrders.AnyAsync(o => o.Id == orderId)))
+        return -1;
+    if (!new[] { "archive-state", "completed-hidden", "databook-hidden", "calibration-equipment", "procedure",
+        "machine-category", "equipment-category", "lp-form" }.Contains(type, StringComparer.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(parentId))
+    {
+        var conn = db.Database.GetDbConnection();
+        await using var check = conn.CreateCommand();
+        check.Transaction = db.Database.CurrentTransaction!.GetDbTransaction();
+        check.CommandText = "SELECT Payload FROM TankFlowCustomRecords WHERE RecordType='archive-state' AND ParentId=$parent";
+        DbAdd(check, "$parent", parentId);
+        await using var reader = await check.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            using var state = JsonDocument.Parse(reader.GetString(0));
+            if (state.RootElement.TryGetProperty("status", out var value) &&
+                string.Equals(value.GetString(), "closed", StringComparison.OrdinalIgnoreCase)) return -2;
+        }
+    }
+    var count = await db.Database.ExecuteSqlRawAsync(
+        "INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES({0},{1},{2},{3},{4}) " +
+        "ON CONFLICT(Id) DO UPDATE SET Payload=excluded.Payload,UpdatedAt=excluded.UpdatedAt " +
+        "WHERE RecordType=excluded.RecordType AND ParentId=excluded.ParentId",
+        id, type, parentId, payload, DateTime.UtcNow.ToString("O"));
+    await transaction.CommitAsync();
+    return count;
+}
+
+async Task SaveOrderArchiveState(TankFlowDbContext db, Guid orderId, string status)
+{
+    var connection = db.Database.GetDbConnection();
+    await using var command = connection.CreateCommand();
+    command.Transaction = db.Database.CurrentTransaction!.GetDbTransaction();
+    var parent = orderId.ToString();
+    DbAdd(command, "$parent", parent);
+    command.CommandText = "SELECT Id FROM TankFlowCustomRecords WHERE RecordType='archive-state' AND ParentId=$parent ORDER BY UpdatedAt DESC LIMIT 1";
+    var id = (string?)await command.ExecuteScalarAsync();
+    if (id is null)
+    {
+        command.CommandText = "SELECT COUNT(*) FROM TankFlowCustomRecords WHERE Id=$parent";
+        id = Convert.ToInt64(await command.ExecuteScalarAsync()) == 0 ? parent : Guid.NewGuid().ToString();
+    }
+    var now = DateTime.UtcNow.ToString("O");
+    var payload = JsonSerializer.Serialize(new { id, parentId = parent, status, updatedAt = now });
+    command.CommandText = "INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES($id,'archive-state',$parent,$payload,$at) " +
+        "ON CONFLICT(Id) DO UPDATE SET Payload=excluded.Payload,UpdatedAt=excluded.UpdatedAt WHERE RecordType='archive-state' AND ParentId=$parent";
+    DbAdd(command, "$id", id);
+    DbAdd(command, "$payload", payload);
+    DbAdd(command, "$at", now);
+    if (await command.ExecuteNonQueryAsync() != 1) throw new InvalidOperationException("Estado de arquivo da OP não pôde ser salvo.");
 }
 
 async Task<List<object>> GetAttachmentRecords(string parentType, string parentId, string? category = null)
@@ -347,12 +403,6 @@ app.MapPost("/api/custom-records/{type}", async (string type, JsonElement body, 
     }
     var id=ReadString("id"); if(string.IsNullOrWhiteSpace(id)) id=Guid.NewGuid().ToString();
     var parent=ReadString("parentId") ?? "";
-    // Equipamentos de calibração são registros independentes, não pertencem a uma OP encerrada.
-    if(type!="archive-state" && type!="completed-hidden" && type!="databook-hidden" && type!="calibration-equipment" && type!="procedure" && type!="machine-category" && type!="equipment-category" && type!="lp-form" && !string.IsNullOrWhiteSpace(parent)){
-        var states=await GetCustomRecords("archive-state",parent);
-        if(states.Any(st=>st.TryGetProperty("status",out var status)&&string.Equals(status.GetString(),"closed",StringComparison.OrdinalIgnoreCase)))
-            return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
-    }
     var payload=body.GetRawText();
     if(string.Equals(type,"audit-log",StringComparison.OrdinalIgnoreCase)){
         var actor=context.Items["TankFlowSessionUsername"] as string ?? "unknown";
@@ -361,7 +411,10 @@ app.MapPost("/api/custom-records/{type}", async (string type, JsonElement body, 
         string ReadAudit(string key){foreach(var prop in root.EnumerateObject())if(string.Equals(prop.Name,key,StringComparison.OrdinalIgnoreCase))return prop.Value.ValueKind==JsonValueKind.String?prop.Value.GetString()??"":prop.Value.ToString();return "";}
         payload=JsonSerializer.Serialize(new { id, parentId=parent, action=ReadAudit("action"), detail=ReadAudit("detail"), user=actor, role=actorRole, at=DateTime.UtcNow.ToString("O") });
     }
-    await SaveCustomRecord(id,type,parent,payload);
+    var saved = await SaveCustomRecord(id,type,parent,payload);
+    if (saved == -1) return (IResult)Results.NotFound(new { message = "A OP vinculada não existe mais. Atualize a tela." });
+    if (saved == -2) return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
+    if (saved == 0) return (IResult)Results.Conflict(new { message = "Este identificador já pertence a outro registro. Atualize a tela e tente novamente." });
     return (IResult)Results.Ok(new { Id=id });
 });
 app.MapGet("/api/attachments/file/{storedName}", async (string storedName, HttpContext context) => {
@@ -382,9 +435,40 @@ app.MapDelete("/api/custom-records/{type}/{id}", async (string type, string id) 
     if(!IsCustomRecordTypeAllowed(type)) return (IResult)Results.BadRequest("Tipo de registro não permitido.");
     using var scope=app.Services.CreateScope(); var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
     var conn=(DbConnection)db.Database.GetDbConnection(); if(conn.State!=System.Data.ConnectionState.Open) await conn.OpenAsync();
-    string? parent=null;using(var lookup=conn.CreateCommand()){lookup.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$id";DbAdd(lookup, "$type",type);DbAdd(lookup, "$id",id);parent=(string?)await lookup.ExecuteScalarAsync();}if(parent!=null&&type!="archive-state"&&type!="section-hidden"){var states=await GetCustomRecords("archive-state",parent);if(states.Any(st=>st.TryGetProperty("status",out var status)&&status.GetString()=="closed"))return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");}
-    using var cmd=conn.CreateCommand(); cmd.CommandText="DELETE FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$id"; DbAdd(cmd, "$type",type); DbAdd(cmd, "$id",id);
-    var count=await cmd.ExecuteNonQueryAsync(); return count>0?(IResult)Results.NoContent():Results.NotFound();
+    // Materials and their certificates are one user-confirmed deletion.
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    using var cmd=conn.CreateCommand(); cmd.Transaction=transaction.GetDbTransaction();
+    DbAdd(cmd, "$type",type); DbAdd(cmd, "$id",id);
+    cmd.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$id";
+    var parent=(string?)await cmd.ExecuteScalarAsync();
+    if(parent is null) return (IResult)Results.NotFound();
+    if(type!="archive-state" && type!="section-hidden")
+    {
+        using var lookup=conn.CreateCommand(); lookup.Transaction=transaction.GetDbTransaction();
+        lookup.CommandText="SELECT Payload FROM TankFlowCustomRecords WHERE RecordType='archive-state' AND ParentId=$parent";
+        DbAdd(lookup,"$parent",parent);
+        await using var reader=await lookup.ExecuteReaderAsync();
+        while(await reader.ReadAsync())
+        {
+            using var doc=JsonDocument.Parse(reader.GetString(0));
+            if(doc.RootElement.TryGetProperty("status",out var status) && status.GetString()=="closed")
+                return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
+        }
+    }
+    var stored=new List<string>();
+    if(string.Equals(type,"order-material",StringComparison.OrdinalIgnoreCase))
+    {
+        cmd.CommandText="SELECT StoredName FROM TankFlowAttachments WHERE ParentId=$id AND ParentType IN ('material','order-material')";
+        await using(var reader=await cmd.ExecuteReaderAsync())
+            while(await reader.ReadAsync()) stored.Add(reader.GetString(0));
+        cmd.CommandText="DELETE FROM TankFlowAttachments WHERE ParentId=$id AND ParentType IN ('material','order-material')";
+        await cmd.ExecuteNonQueryAsync();
+    }
+    cmd.CommandText="DELETE FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$id";
+    await cmd.ExecuteNonQueryAsync();
+    await transaction.CommitAsync();
+    await DeleteUnreferencedFiles(stored);
+    return (IResult)Results.NoContent();
 });
 
 void DeleteStoredFile(string stored)
@@ -397,7 +481,8 @@ void DeleteStoredFile(string stored)
     try { File.Delete(Path.Combine(TankFlowStorage.UploadsPath(app.Environment, app.Configuration), stored)); }
     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
     {
-        app.Logger.LogWarning(ex, "O registro foi excluído, mas o arquivo do anexo não pôde ser removido.");
+        app.Logger.LogWarning("O arquivo de anexo excluído não pôde ser removido ({ErrorType}).", ex.GetType().Name);
+        TankFlowHost.WriteCriticalError(app.Environment.ContentRootPath, "anexo-limpeza", null, ex);
     }
 }
 async Task DeleteUnreferencedFiles(IEnumerable<string> names)
@@ -418,9 +503,46 @@ async Task DeleteUnreferencedFiles(IEnumerable<string> names)
     }
     catch (Exception ex) when (ex is DbException or IOException or UnauthorizedAccessException)
     {
-        app.Logger.LogWarning(ex, "Os registros foram excluídos, mas não foi possível confirmar a limpeza dos anexos.");
+        app.Logger.LogWarning("Não foi possível confirmar a limpeza dos anexos ({ErrorType}).", ex.GetType().Name);
+        TankFlowHost.WriteCriticalError(app.Environment.ContentRootPath, "anexo-verificacao", null, ex);
     }
 }
+app.MapDelete("/api/equipment-archive/{id}", async (string id) =>
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
+    var conn = db.Database.GetDbConnection();
+    await conn.OpenAsync();
+    await using var transaction = await db.Database.BeginTransactionAsync();
+    await using var command = conn.CreateCommand();
+    command.Transaction = transaction.GetDbTransaction();
+    DbAdd(command, "$id", id);
+    command.CommandText = "SELECT Payload FROM TankFlowCustomRecords WHERE RecordType='equipment-archive' AND Id=$id";
+    var payload = (string?)await command.ExecuteScalarAsync();
+    if (payload is null) return (IResult)Results.NotFound();
+    using var document = JsonDocument.Parse(payload);
+    var record = document.RootElement;
+    var originalId = record.TryGetProperty("originalId", out var original) ? original.GetString() : null;
+    var type = record.TryGetProperty("originalType", out var kind) ? kind.GetString() : null;
+    if (string.IsNullOrWhiteSpace(originalId) || type is not ("calibration-equipment" or "machine-maintenance" or "equipment-calibration"))
+        return (IResult)Results.Conflict(new { message = "Arquivo do equipamento inválido; nenhuma informação foi excluída." });
+    DbAdd(command, "$original", originalId);
+    DbAdd(command, "$type", type);
+    command.CommandText = "SELECT StoredName FROM TankFlowAttachments WHERE ParentType=$type AND ParentId=$original";
+    var stored = new List<string>();
+    await using (var reader = await command.ExecuteReaderAsync())
+        while (await reader.ReadAsync()) stored.Add(reader.GetString(0));
+    command.CommandText = "DELETE FROM TankFlowAttachments WHERE ParentType=$type AND ParentId=$original";
+    await command.ExecuteNonQueryAsync();
+    command.CommandText = "DELETE FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$original";
+    await command.ExecuteNonQueryAsync();
+    command.CommandText = "DELETE FROM TankFlowCustomRecords WHERE RecordType='equipment-archive' AND Id=$id";
+    await command.ExecuteNonQueryAsync();
+    await transaction.CommitAsync();
+    await DeleteUnreferencedFiles(stored);
+    return (IResult)Results.NoContent();
+});
+
 app.MapDelete("/api/production-orders/{id:guid}", async (Guid id) => {
     using var scope=app.Services.CreateScope(); var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
     var order=await db.ProductionOrders.FirstOrDefaultAsync(x=>x.Id==id); if(order is null)return (IResult)Results.NotFound();
@@ -469,7 +591,51 @@ app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string
     try
     {
         await using (var fs = File.Create(Path.Combine(uploads, stored))) await file.CopyToAsync(fs);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var customType = parentType.ToLowerInvariant() switch
+        {
+            "material" => "order-material", "order-welder" => "order-welder", "lp-report" => "lp-report",
+            "procedure" => "procedure", "calibration-equipment" => "calibration-equipment",
+            "machine-maintenance" => "machine-maintenance", "equipment-calibration" => "equipment-calibration",
+            _ => null
+        };
+        bool exists = true;
+        if (parentType.Equals("databook-docs", StringComparison.OrdinalIgnoreCase))
+            exists = Guid.TryParse(parentId, out var orderId) && await db.ProductionOrders.AnyAsync(o => o.Id == orderId);
+        else if (parentType.Equals("welder", StringComparison.OrdinalIgnoreCase))
+            exists = Guid.TryParse(parentId, out var welderId) && await db.WelderQualifications.AnyAsync(w => w.Id == welderId);
+        else if (customType is not null)
+        {
+            using var check = conn.CreateCommand();
+            check.Transaction = transaction.GetDbTransaction();
+            check.CommandText = "SELECT COUNT(*) FROM TankFlowCustomRecords WHERE Id=$id AND RecordType=$type";
+            DbAdd(check, "$id", parentId); DbAdd(check, "$type", customType);
+            exists = Convert.ToInt64(await check.ExecuteScalarAsync()) != 0;
+        }
+        if (!exists)
+        {
+            DeleteStoredFile(stored);
+            return (IResult)Results.NotFound(new { message = "O registro de origem do anexo não existe mais. Atualize a tela." });
+        }
+        // Recheck the OP after acquiring the write lock; it may have been closed while the file was uploaded.
+        using (var checkState = conn.CreateCommand())
+        {
+            checkState.Transaction = transaction.GetDbTransaction();
+            checkState.CommandText = "SELECT Payload FROM TankFlowCustomRecords WHERE RecordType='archive-state' AND ParentId=$parent";
+            DbAdd(checkState, "$parent", orderParent);
+            await using var reader = await checkState.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                using var doc = JsonDocument.Parse(reader.GetString(0));
+                if (doc.RootElement.TryGetProperty("status", out var status) && status.GetString()=="closed")
+                {
+                    DeleteStoredFile(stored);
+                    return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
+                }
+            }
+        }
         await db.Database.ExecuteSqlRawAsync("INSERT INTO TankFlowAttachments(Id,ParentType,ParentId,Category,FileName,StoredName,ContentType,UploadedAt) VALUES({0},{1},{2},{3},{4},{5},{6},{7})",id,parentType,parentId,category,safeName,stored,file.ContentType,now);
+        await transaction.CommitAsync();
     }
     catch
     {
@@ -630,16 +796,55 @@ app.MapPost("/api/production-orders/{id:guid}/materials", async (Guid id, IssueM
     catch (InvalidOperationException ex) { return (IResult)Results.Conflict(new { message = ex.Message }); }
 });
 
+app.MapPost("/api/production-orders/{id:guid}/archive-entry", async (Guid id, JsonElement body, IApplicationDbContext db, HttpContext context) =>
+{
+    if (context.Items["TankFlowSessionRole"] is not string role ||
+        !(role.Equals("Admin", StringComparison.OrdinalIgnoreCase) || role.Equals("Administrador", StringComparison.OrdinalIgnoreCase)))
+        return (IResult)Results.Json(new { message = "Acesso restrito ao Admin." }, statusCode: 403);
+    if (body.ValueKind != JsonValueKind.Object || !body.TryGetProperty("category", out var category) ||
+        category.GetString() is not ("materials" or "lp" or "welding"))
+        return (IResult)Results.BadRequest(new { message = "Categoria de arquivamento inválida." });
+    var relational = (TankFlowDbContext)db;
+    await using var transaction = await relational.Database.BeginTransactionAsync();
+    if (!await db.ProductionOrders.AnyAsync(order => order.Id == id)) return (IResult)Results.NotFound();
+    var states = await GetCustomRecords("archive-state", id.ToString());
+    if (states.Any(st => st.TryGetProperty("status", out var value) && value.GetString() == "closed"))
+        return (IResult)Results.Conflict(new { message = "OP encerrada: arquivamento bloqueado." });
+    var payload = JsonNode.Parse(body.GetRawText())!.AsObject();
+    var entryId = Guid.NewGuid().ToString();
+    var parent = id.ToString();
+    var now = DateTime.UtcNow.ToString("O");
+    payload["id"] = entryId;
+    payload["parentId"] = parent;
+    var serialized = payload.ToJsonString();
+    await relational.Database.ExecuteSqlInterpolatedAsync(
+        $"INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES ({entryId},'archive-entry',{parent},{serialized},{now})");
+    await SaveOrderArchiveState(relational, id, "archived");
+    await transaction.CommitAsync();
+    return (IResult)Results.Ok(new { id = entryId });
+});
+
 app.MapPost("/api/production-orders/{id:guid}/reopen", async (Guid id, IApplicationDbContext db) =>
 {
+    var relational = (TankFlowDbContext)db;
+    await using var transaction = await relational.Database.BeginTransactionAsync();
     var order = await db.ProductionOrders.FirstOrDefaultAsync(x => x.Id == id);
     if (order is null) return Results.NotFound();
-    try { order.ReopenForEditing("UI-USER"); await db.SaveChangesAsync(); return Results.Ok(new { Message = "OP reaberta", Status = order.Status.ToString() }); }
+    try
+    {
+        order.ReopenForEditing("UI-USER");
+        await db.SaveChangesAsync();
+        await SaveOrderArchiveState(relational, id, "reopened");
+        await transaction.CommitAsync();
+        return Results.Ok(new { Message = "OP reaberta", Status = order.Status.ToString() });
+    }
     catch (InvalidOperationException ex) { return Results.BadRequest(ex.Message); }
 });
 
 app.MapPost("/api/production-orders/{id:guid}/complete", async (Guid id, IApplicationDbContext db) =>
 {
+    var relational = (TankFlowDbContext)db;
+    await using var transaction = await relational.Database.BeginTransactionAsync();
     var order = await db.ProductionOrders.FirstOrDefaultAsync(x => x.Id == id);
     if (order is null) return Results.NotFound();
     var processes = await GetCustomRecords("order-process", id.ToString());
@@ -647,7 +852,14 @@ app.MapPost("/api/production-orders/{id:guid}/complete", async (Guid id, IApplic
     if (processes.Any(p => !p.TryGetProperty("status", out var st) || st.GetString() != "Concluído" || !p.TryGetProperty("approval", out var ap) || ap.GetString() != "Aprovado"))
         return Results.BadRequest("Todos os processos devem estar concluídos e aprovados antes de finalizar a OP.");
     if (order.Status == ProductionOrderStatus.OnHold) return (IResult)Results.Conflict(new { message = "OP em HOLD: não é permitido concluir até que a qualidade libere o bloqueio." });
-    try { order.CompleteByCustomProcesses("UI-USER"); await db.SaveChangesAsync(); return Results.Ok(new { Message = "OP concluída. Pode gerar Data Book." }); }
+    try
+    {
+        order.CompleteByCustomProcesses("UI-USER");
+        await db.SaveChangesAsync();
+        await SaveOrderArchiveState(relational, id, "completed");
+        await transaction.CommitAsync();
+        return Results.Ok(new { Message = "OP concluída. Pode gerar Data Book." });
+    }
     catch (InvalidOperationException ex) { return (IResult)Results.Conflict(new { message = ex.Message }); }
 });
 
@@ -981,23 +1193,22 @@ app.MapGet("/api/dashboard", async (IApplicationDbContext db) =>
 // SPA fallback - serves the UI for any non-API route
 
 // ==================== BACKUP SQLITE ====================
-app.MapGet("/api/backup/database", async (HttpContext context, IWebHostEnvironment env) =>
+app.MapGet("/api/backup/database", async (HttpContext context, IWebHostEnvironment env, IConfiguration config) =>
 {
     if (!TryAdminSession(context, tankFlowSessions, out _)) return (IResult)Results.Json(new { message = "Acesso restrito ao Admin." }, statusCode: 403);
-    var candidates = new[]
+    if (!string.Equals(config["Database:Provider"] ?? "Sqlite", "Sqlite", StringComparison.OrdinalIgnoreCase))
+        return (IResult)Results.BadRequest("Backup nesta versão suporta SQLite.");
+    var dbPath = TankFlowBackupEndpoints.DatabasePath(env, config);
+    if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return (IResult)Results.NotFound("Banco SQLite não encontrado.");
+    var temporary = Path.Combine(Path.GetTempPath(), $"tankflow-export-{Guid.NewGuid():N}.db");
+    try
     {
-        Path.Combine(env.ContentRootPath, "tankflow.db"),
-        Path.Combine(Directory.GetCurrentDirectory(), "tankflow.db"),
-        Path.Combine(env.ContentRootPath, "bin", "Debug", "net9.0", "tankflow.db")
-    };
-    var dbPath = candidates.FirstOrDefault(File.Exists);
-    if (dbPath is null)
-        return (IResult)Results.NotFound("Arquivo tankflow.db não encontrado.");
-    var bytes = await File.ReadAllBytesAsync(dbPath);
-    var name = $"tankflow_backup_{DateTime.Now:yyyyMMdd_HHmmss}.db";
-    return (IResult)Results.File(bytes, "application/octet-stream", name);
+        await TankFlowBackupEndpoints.CreateDatabaseSnapshotAsync(dbPath, temporary);
+        var bytes = await File.ReadAllBytesAsync(temporary);
+        return (IResult)Results.File(bytes, "application/octet-stream", $"tankflow_backup_{DateTime.Now:yyyyMMdd_HHmmss}.db");
+    }
+    finally { try { File.Delete(temporary); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
 });
-
 
 app.MapPost("/api/backup/daily", async (HttpContext context, IWebHostEnvironment env, IConfiguration config) =>
 {
@@ -1008,14 +1219,14 @@ app.MapPost("/api/backup/daily", async (HttpContext context, IWebHostEnvironment
     if (string.IsNullOrWhiteSpace(dbPath) || !File.Exists(dbPath)) return (IResult)Results.NotFound("Banco SQLite não encontrado.");
     var stamp = DateTime.Now.ToString("yyyyMMdd");
     var dest = Path.Combine(folder, $"TankFlow_daily_{stamp}.zip");
-    if (File.Exists(dest)) return (IResult)Results.Ok(new { message = "Backup diário já existe", file = Path.GetFileName(dest) });
+    if (File.Exists(dest)) return (IResult)Results.Ok(new { message = "Backup diário já existe", file = Path.GetFileName(dest), missingAttachments = TankFlowBackupEndpoints.MissingAttachmentsInBackup(dest) });
     var uploads = TankFlowStorage.UploadsPath(env, config);
-    await TankFlowBackupEndpoints.CreateBackupArchiveAsync(dbPath, uploads, dest);
+    var missingAttachments = await TankFlowBackupEndpoints.CreateBackupArchiveAsync(dbPath, uploads, dest);
     var actor=context.Items["TankFlowSessionUsername"] as string ?? "admin";
-    await TankFlowBackupEndpoints.RecordAuditAsync(dbPath, actor, "daily_backup_created", "Backup automático diário completo criado: " + Path.GetFileName(dest));
+    await TankFlowBackupEndpoints.RecordAuditAsync(dbPath, actor, "daily_backup_created", (missingAttachments == 0 ? "Backup diário completo criado: " : "Backup diário com anexos ausentes ou não verificados: ") + Path.GetFileName(dest));
     var retention = Math.Clamp(config.GetValue("Backup:Retention", 30), 1, 1000);
     foreach (var old in Directory.GetFiles(folder, "TankFlow_daily_*.zip").OrderByDescending(File.GetLastWriteTimeUtc).Skip(retention)) { try { File.Delete(old); } catch { } }
-    return (IResult)Results.Ok(new { message = "Backup diário banco + anexos criado", file = Path.GetFileName(dest) });
+    return (IResult)Results.Ok(new { message = missingAttachments == 0 ? "Backup diário banco + anexos criado" : "Backup diário criado com anexos ausentes ou não verificados", file = Path.GetFileName(dest), missingAttachments });
 });
 
 app.MapFallback("/api/{**path}", () => Results.NotFound(new { message = "Rota da API não encontrada." }));

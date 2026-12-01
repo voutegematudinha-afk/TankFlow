@@ -10,6 +10,20 @@ namespace TankFlow.API;
 
 public static class TankFlowHost
 {
+    private static readonly SemaphoreSlim UserConfigurationGate = new(1, 1);
+    private static readonly object ErrorLogGate = new();
+
+    internal static void WriteCriticalError(string contentRoot, string operation, string? reference, Exception error)
+    {
+        // Store diagnostic metadata only: no request bodies, credentials, paths or exception text.
+        try
+        {
+            var line = $"{DateTimeOffset.UtcNow:O} | {operation} | {reference ?? "-"} | {error.GetType().Name}{Environment.NewLine}";
+            lock (ErrorLogGate) File.AppendAllText(Path.Combine(contentRoot, "tankflow-errors.log"), line);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     public static async Task<WebApplication> BuildAsync(WebApplicationBuilder builder)
     {
         builder.Services.AddSingleton<RestoreGate>();
@@ -60,7 +74,9 @@ public static class TankFlowHost
                 && !context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested
                 && ex is not BadHttpRequestException)
             {
-                app.Logger.LogError(ex, "Falha na API do TankFlow. Referência {TraceId}", context.TraceIdentifier);
+                app.Logger.LogError("Falha na API do TankFlow ({ErrorType}). Referência {TraceId}", ex.GetType().Name, context.TraceIdentifier);
+                var route = (context.GetEndpoint() as Microsoft.AspNetCore.Routing.RouteEndpoint)?.RoutePattern.RawText ?? "API";
+                WriteCriticalError(app.Environment.ContentRootPath, route, context.TraceIdentifier, ex);
                 context.Response.Clear();
                 await Results.Problem(title: "Não foi possível concluir a operação.",
                     detail: "Se o erro persistir, informe a referência ao suporte.",
@@ -73,7 +89,8 @@ public static class TankFlowHost
             if (!context.Request.Path.StartsWithSegments("/api")) { await next(); return; }
             var isBackupOperation = HttpMethods.IsPost(context.Request.Method) &&
                 (context.Request.Path.Equals("/api/backup/restore", StringComparison.OrdinalIgnoreCase) ||
-                 context.Request.Path.Equals("/api/backup/create", StringComparison.OrdinalIgnoreCase));
+                 context.Request.Path.Equals("/api/backup/create", StringComparison.OrdinalIgnoreCase) ||
+                 context.Request.Path.Equals("/api/backup/daily", StringComparison.OrdinalIgnoreCase));
             using var lease = isBackupOperation
                 ? await restoreGate.EnterWriteAsync(context.RequestAborted)
                 : await restoreGate.EnterReadAsync(context.RequestAborted);
@@ -84,6 +101,20 @@ public static class TankFlowHost
                 return;
             }
             await next();
+        });
+
+        // User configuration is a read-modify-write file; serialize all changes, including legacy login migration.
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            var changingUsers = HttpMethods.IsPost(context.Request.Method) && path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)
+                || (HttpMethods.IsPost(context.Request.Method) && path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase))
+                || ((HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method) || HttpMethods.IsDelete(context.Request.Method))
+                    && path.StartsWithSegments("/api/admin/users"));
+            if (!changingUsers) { await next(); return; }
+            await UserConfigurationGate.WaitAsync(context.RequestAborted);
+            try { await next(); }
+            finally { UserConfigurationGate.Release(); }
         });
 
         // Sessões server-side, autorização por perfil e proteção de login.

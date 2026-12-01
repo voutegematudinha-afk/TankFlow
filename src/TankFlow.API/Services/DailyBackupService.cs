@@ -42,14 +42,20 @@ public sealed class DailyBackupService : BackgroundService
             try
             {
                 var backup = await CreateDailyIfNeededAsync(stoppingToken);
-                if (backup is not null) await MirrorAsync(backup, stoppingToken);
+                if (backup is not null)
+                {
+                    await MirrorAsync(backup, stoppingToken);
+                    if (TankFlowBackupEndpoints.MissingAttachmentsInBackup(backup) is > 0)
+                        throw new IOException("Backup criado com anexos cadastrados ausentes.");
+                }
                 lock (_statusLock) _lastFailedAt = null;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)
             {
                 lock (_statusLock) _lastFailedAt = DateTimeOffset.UtcNow;
-                _logger.LogError(ex, "Falha no backup automático diário do TankFlow.");
+                _logger.LogError("Falha no backup automático diário do TankFlow ({ErrorType}).", ex.GetType().Name);
+                TankFlowHost.WriteCriticalError(_env.ContentRootPath, "backup-automatico", null, ex);
             }
 
             try
@@ -124,9 +130,11 @@ public sealed class DailyBackupService : BackgroundService
         if (File.Exists(destination))
         {
             if (HasReadableDatabase(destination))
-                return destination;
-
-            try
+            {
+                if (TankFlowBackupEndpoints.MissingAttachmentsInBackup(destination) is not > 0) return destination;
+                // Keep the previous copy until a replacement has been written successfully.
+            }
+            else try
             {
                 File.Delete(destination);
             }

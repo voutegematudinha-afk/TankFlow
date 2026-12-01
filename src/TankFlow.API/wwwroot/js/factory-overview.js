@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.4.1';
+  const version = '0.4.2';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);
@@ -234,6 +234,7 @@ const factoryOverview = (() => {
         ${info.updatedAt ? `<div><dt>Última atualização local</dt><dd>${date(info.updatedAt)}</dd></div>` : ''}
         <div><dt>Último backup legível</dt><dd>${date(info.lastBackup)}</dd></div>
         <div><dt>Backup automático</dt><dd>${info.backupEnabled ? (info.backupTime ? 'A partir de ' + escape(info.backupTime) : 'Diário, com o TankFlow aberto') : 'Desativado'}</dd></div>` : ''}</dl>
+        ${info.lastBackup && info.lastBackupMissingAttachments > 0 ? `<p class="factory-warning">O último backup tem ${Number(info.lastBackupMissingAttachments)} anexo(s) cadastrado(s) ausentes. Confira os arquivos de origem.</p>` : ''}
         ${info.lastBackupFailure ? `<p class="factory-warning">Última falha no backup automático: ${date(info.lastBackupFailure)}.</p>` : ''}${update}`;
     } catch (error) {
       host.innerHTML = `<p class="factory-warning">Não foi possível consultar a API. Confira a conexão e tente novamente. ${escape(error.message)}</p>`;

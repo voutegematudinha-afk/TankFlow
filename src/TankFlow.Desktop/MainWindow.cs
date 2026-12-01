@@ -208,7 +208,7 @@ internal sealed class MainWindow : Form
 
     private void WriteError(Exception error)
     {
-        try { File.WriteAllText(Path.Combine(_profile, "inicio.log"), $"{DateTimeOffset.Now:O}{Environment.NewLine}{error}"); }
+        try { File.AppendAllText(Path.Combine(_profile, "inicio.log"), $"{DateTimeOffset.UtcNow:O} | {error.GetType().Name}{Environment.NewLine}"); }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
     }

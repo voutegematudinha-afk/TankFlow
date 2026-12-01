@@ -45,7 +45,22 @@ public static class TankFlowBackupEndpoints
         await using var outputStream = entry.Open();
         await input.CopyToAsync(outputStream, 81920, token);
     }
-    public static async Task CreateBackupArchiveAsync(string dbPath, string uploads, string output)
+    public static async Task CreateDatabaseSnapshotAsync(string dbPath, string destinationPath)
+    {
+        var sourceBuilder = new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly, Cache = SqliteCacheMode.Shared };
+        var destinationBuilder = new SqliteConnectionStringBuilder { DataSource = destinationPath, Mode = SqliteOpenMode.ReadWriteCreate };
+        await using var source = new SqliteConnection(sourceBuilder.ToString());
+        await using var destination = new SqliteConnection(destinationBuilder.ToString());
+        await source.OpenAsync();
+        await destination.OpenAsync();
+        source.BackupDatabase(destination);
+        await using var check = destination.CreateCommand();
+        check.CommandText = "PRAGMA quick_check";
+        if (!string.Equals((string?)await check.ExecuteScalarAsync(), "ok", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("O snapshot do banco não passou na verificação de integridade.");
+    }
+
+    public static async Task<int?> CreateBackupArchiveAsync(string dbPath, string uploads, string output)
     {
         await BackupGate.WaitAsync();
         var tempDb = Path.Combine(Path.GetTempPath(), $"tankflow-db-{Guid.NewGuid():N}.db");
@@ -53,22 +68,13 @@ public static class TankFlowBackupEndpoints
         try
         {
             // SQLite Online Backup API snapshots a live database without raw file copying.
-            var sourceBuilder = new SqliteConnectionStringBuilder { DataSource = dbPath, Mode = SqliteOpenMode.ReadOnly, Cache = SqliteCacheMode.Shared };
-            var destinationBuilder = new SqliteConnectionStringBuilder { DataSource = tempDb, Mode = SqliteOpenMode.ReadWriteCreate };
-            await using (var source = new SqliteConnection(sourceBuilder.ToString()))
-            await using (var destination = new SqliteConnection(destinationBuilder.ToString()))
-            {
-                await source.OpenAsync(); await destination.OpenAsync();
-                source.BackupDatabase(destination);
-                await using var check = destination.CreateCommand();
-                check.CommandText = "PRAGMA quick_check";
-                if (!string.Equals((string?)await check.ExecuteScalarAsync(), "ok", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("O snapshot do banco não passou na verificação de integridade.");
-            }
+            await CreateDatabaseSnapshotAsync(dbPath, tempDb);
             if (File.Exists(partialOutput)) File.Delete(partialOutput);
+            int? missingAttachments = null;
             using (var zipStream = new FileStream(partialOutput, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
             using (var zip = new ZipArchive(zipStream, ZipArchiveMode.Create))
             {
+                var included = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
                 await AddFileToZipAsync(zip, tempDb, "database/tankflow.db");
                 if (Directory.Exists(uploads))
                 {
@@ -76,13 +82,34 @@ public static class TankFlowBackupEndpoints
                     {
                         var rel = Path.GetRelativePath(uploads, file).Replace('\\', '/');
                         await AddFileToZipAsync(zip, file, "uploads/" + rel);
+                        included.Add(rel);
+                    }
+                }
+                // Compare the files actually archived with references in the SQLite snapshot.
+                await using (var snapshot = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = tempDb, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString()))
+                {
+                    await snapshot.OpenAsync();
+                    await using var query = snapshot.CreateCommand();
+                    query.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='TankFlowAttachments'";
+                    if (Convert.ToInt32(await query.ExecuteScalarAsync()) != 0)
+                    {
+                        query.CommandText = "SELECT DISTINCT StoredName FROM TankFlowAttachments";
+                        missingAttachments = 0;
+                        await using var reader = await query.ExecuteReaderAsync();
+                        while (await reader.ReadAsync())
+                        {
+                            var name = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                            if (string.IsNullOrWhiteSpace(name) || name is "." or ".." || name.IndexOfAny(['/', '\\', ':', '\0']) >= 0 ||
+                                name != Path.GetFileName(name) || !included.Contains(name)) missingAttachments++;
+                        }
                     }
                 }
                 var meta = zip.CreateEntry("backup-info.json");
                 await using var metaStream = meta.Open();
-                await JsonSerializer.SerializeAsync(metaStream, new { app = "TankFlow", createdAt = DateTime.UtcNow, includesUploads = Directory.Exists(uploads) });
+                await JsonSerializer.SerializeAsync(metaStream, new { app = "TankFlow", createdAt = DateTime.UtcNow, includesUploads = Directory.Exists(uploads), missingAttachments });
             }
             File.Move(partialOutput, output, overwrite: true);
+            return missingAttachments;
         }
         finally
         {
@@ -90,6 +117,20 @@ public static class TankFlowBackupEndpoints
             try { if (File.Exists(partialOutput)) File.Delete(partialOutput); } catch { }
             BackupGate.Release();
         }
+    }
+    internal static int? MissingAttachmentsInBackup(string path)
+    {
+        try
+        {
+            using var archive = ZipFile.OpenRead(path);
+            var entry = archive.GetEntry("backup-info.json");
+            if (entry is null) return null;
+            using var document = JsonDocument.Parse(entry.Open());
+            return document.RootElement.ValueKind == JsonValueKind.Object &&
+                   document.RootElement.TryGetProperty("missingAttachments", out var count) &&
+                   count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var value) ? value : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException) { return null; }
     }
     public static async Task RecordAuditAsync(string dbPath, string username, string action, string detail, string role = "Admin")
     {
@@ -123,6 +164,7 @@ public static class TankFlowBackupEndpoints
                 database = await db.Database.CanConnectAsync(ctx.RequestAborted),
                 backupEnabled = config.GetValue("Backup:DailyEnabled", true) && db.Database.IsSqlite(),
                 backupTime = config["Backup:DailyAt"], lastBackup = latest?.LastWriteTimeUtc,
+                lastBackupMissingAttachments = latest is null ? null : MissingAttachmentsInBackup(latest.FullName),
                 lastBackupFailure = daily.LastFailedAt
             });
         });
@@ -151,8 +193,9 @@ public static class TankFlowBackupEndpoints
             var dir = BackupFolder(env, config); Directory.CreateDirectory(dir);
             var name = $"TankFlow_backup_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.zip"; var path = Path.Combine(dir, name);
             var uploads = TankFlowStorage.UploadsPath(env, config);
-            await CreateBackupArchiveAsync(db, uploads, path);
-            try { await RecordAuditAsync(db, backupUser, "backup_created", "Backup completo (banco + anexos) criado: " + name); }
+            var missing = await CreateBackupArchiveAsync(db, uploads, path);
+            ctx.Response.Headers["X-TankFlow-Missing-Attachments"] = missing?.ToString() ?? "unknown";
+            try { await RecordAuditAsync(db, backupUser, "backup_created", (missing == 0 ? "Backup completo criado: " : "Backup criado com anexos ausentes ou não verificados: ") + name); }
             catch { /* Backup válido não deve ser reportado como falha por indisponibilidade de auditoria. */ }
             var retention = Math.Clamp(config.GetValue("Backup:Retention", 30), 1, 1000);
             foreach (var old in Directory.GetFiles(dir, "TankFlow_backup_*.zip").OrderByDescending(File.GetLastWriteTimeUtc).Skip(retention)) { try { File.Delete(old); } catch { } }
@@ -210,7 +253,8 @@ public static class TankFlowBackupEndpoints
             }
             catch (Exception ex)
             {
-                app.Logger.LogError(ex, "Falha ao restaurar backup. Referência {TraceId}", ctx.TraceIdentifier);
+                app.Logger.LogError("Falha ao restaurar backup ({ErrorType}). Referência {TraceId}", ex.GetType().Name, ctx.TraceIdentifier);
+                TankFlowHost.WriteCriticalError(env.ContentRootPath, "backup-restauracao", ctx.TraceIdentifier, ex);
                 return (IResult)Results.Problem(title: "Falha ao restaurar o backup.",
                     extensions: new Dictionary<string, object?> { ["reference"] = ctx.TraceIdentifier });
             }

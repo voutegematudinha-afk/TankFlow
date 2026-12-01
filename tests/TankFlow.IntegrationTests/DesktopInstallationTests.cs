@@ -108,9 +108,19 @@ public sealed class DesktopInstallationTests
             login.EnsureSuccessStatusCode();
             var loginBody = await login.Content.ReadFromJsonAsync<JsonElement>();
             client.DefaultRequestHeaders.Add("X-TankFlow-Session", loginBody.GetProperty("token").GetString());
+            using var orderResponse = await client.PostAsJsonAsync("/api/production-orders", new
+            {
+                orderNumber = "OP-DOWNLOAD",
+                productId = Guid.NewGuid(),
+                productCode = "TQ",
+                productDescription = "Teste ZIP",
+                quantity = 1
+            });
+            orderResponse.EnsureSuccessStatusCode();
+            var order = await orderResponse.Content.ReadFromJsonAsync<JsonElement>();
             using var form = new MultipartFormDataContent();
             form.Add(new StringContent("anexo de exemplo"), "file", "amostra.txt");
-            using var upload = await client.PostAsync($"/api/attachments/databook-docs/{Guid.NewGuid()}/indice", form);
+            using var upload = await client.PostAsync($"/api/attachments/databook-docs/{order.GetProperty("id").GetGuid()}/indice", form);
             upload.EnsureSuccessStatusCode();
             var uploaded = await upload.Content.ReadFromJsonAsync<JsonElement>();
             var downloadPath = uploaded.GetProperty("url").GetString()!;
@@ -130,16 +140,6 @@ public sealed class DesktopInstallationTests
             Assert.Null(zip.GetEntry("appsettings.json"));
             Assert.Single(Directory.GetFiles(Path.Combine(data, "backups"), "*.zip"));
 
-            using var orderResponse = await client.PostAsJsonAsync("/api/production-orders", new
-            {
-                orderNumber = "OP-DOWNLOAD",
-                productId = Guid.NewGuid(),
-                productCode = "TQ",
-                productDescription = "Teste ZIP",
-                quantity = 1
-            });
-            orderResponse.EnsureSuccessStatusCode();
-            var order = await orderResponse.Content.ReadFromJsonAsync<JsonElement>();
             var zipRoute = $"/api/databook-documents/{order.GetProperty("id").GetGuid()}/zip?categories=indice";
             using var anonymous = new HttpClient { BaseAddress = address };
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(zipRoute)).StatusCode);
