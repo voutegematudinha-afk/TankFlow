@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css?v=0.4.3" />
+  <link rel="stylesheet" href="styles.css?v=0.4.4" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -51,7 +51,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.3</button>
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.4</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -121,7 +121,7 @@
           <div class="panel operator-id-panel">
             <div class="operator-id-row">
               <div class="form-group" style="flex:1;margin:0">
-                <label>Operador / crachá</label>
+                <label for="operatorNameInput">Operador / crachá</label>
                 <input id="operatorNameInput" placeholder="Seu nome ou código" autocomplete="name" />
               </div>
               <button class="btn primary" type="button" onclick="saveOperatorIdentity()">Salvar</button>
@@ -130,12 +130,13 @@
           </div>
 
           <div class="toolbar-filters">
-            <input type="search" id="operatorSearch" placeholder="Buscar OP, cliente, produto..." oninput="filterOperatorOrders()" />
-            <select id="operatorWorkFilter" onchange="filterOperatorOrders()">
+            <input type="search" id="operatorSearch" aria-label="Buscar OP, cliente ou produto" placeholder="Buscar OP, cliente, produto..." oninput="filterOperatorOrders()" />
+            <select id="operatorWorkFilter" aria-label="Filtrar por obra" onchange="filterOperatorOrders()">
               <option value="">Todas as obras</option>
               <option value="PRT">PRT</option>
               <option value="PRL">PRL</option>
             </select>
+          <button type="button" class="btn" onclick="document.getElementById('operatorSearch').value='';document.getElementById('operatorWorkFilter').value='';filterOperatorOrders()">Limpar filtros</button>
             <button class="btn" type="button" onclick="loadOperatorFloor()">Atualizar</button>
           </div>
 
@@ -162,6 +163,7 @@
             <select id="pendenciasWork" aria-label="Obra" onchange="factoryOverview.renderPending(true)">
               <option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option>
             </select>
+          <button type="button" class="btn" onclick="document.getElementById('pendenciasSearch').value='';document.getElementById('pendenciasType').value='';document.getElementById('pendenciasWork').value='';factoryOverview.clearFilters()">Limpar filtros</button>
             <button class="btn" type="button" onclick="loadPendencias()">Atualizar</button>
           </div>
           <div id="factoryPendingTabs" class="toolbar factory-tabs" aria-label="Faixas de urgência"></div>
@@ -174,14 +176,15 @@
       <section id="view-orders" class="view">
         <div class="toolbar toolbar-filters">
           <button class="btn primary" onclick="openCreateOrder()">+ Nova OP</button>
-          <input type="search" id="ordersSearch" placeholder="Buscar OP, cliente, produto..." oninput="filterOrdersTable()" /><select id="ordersWorkFilter" onchange="filterOrdersTable()"><option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select>
-          <select id="ordersStatusFilter" onchange="filterOrdersTable()">
+          <input type="search" id="ordersSearch" aria-label="Buscar OP, cliente ou produto" placeholder="Buscar OP, cliente, produto..." oninput="filterOrdersTable()" /><select id="ordersWorkFilter" aria-label="Filtrar OPs por obra" onchange="filterOrdersTable()"><option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select>
+          <select id="ordersStatusFilter" aria-label="Filtrar OPs por status" onchange="filterOrdersTable()">
             <option value="">Todos os status</option>
             <option value="Não iniciada">Não iniciada</option>
             <option value="Em andamento">Em andamento</option>
             <option value="Atrasada">Atrasada</option>
             <option value="Em HOLD">Em HOLD</option>
           </select>
+          <button type="button" class="btn" onclick="document.getElementById('ordersSearch').value='';document.getElementById('ordersWorkFilter').value='';document.getElementById('ordersStatusFilter').value='';filterOrdersTable()">Limpar filtros</button>
         </div>
         <div class="panel">
           <table>
@@ -422,7 +425,7 @@
     <div class="modal-content" id="modalContent"></div>
   </div>
 
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="toast hidden"></div>
 
   <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="toggleSidebar(false)"></div>
   <div id="globalLoading" onclick="this.classList.remove('show')" title="Clique para fechar se travar"><div class="spinner"></div></div>
@@ -455,11 +458,11 @@
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/factory-overview.js?v=0.4.3"></script>
-  <script src="js/app.main.js?v=0.4.3"></script>
+  <script src="js/factory-overview.js?v=0.4.4"></script>
+  <script src="js/app.main.js?v=0.4.4"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
-  <script src="js/search.js?v=0.4.3"></script>
+  <script src="js/search.js?v=0.4.4"></script>
   <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
 
   <script>

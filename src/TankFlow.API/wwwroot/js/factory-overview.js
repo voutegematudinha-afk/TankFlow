@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.4.3';
+  const version = '0.4.4';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);
@@ -148,7 +148,7 @@ const factoryOverview = (() => {
       <div><strong>${escape(item.reference)} · ${escape(item.title)}</strong>
         <p class="muted">${context}${item.owner ? ' · Resp.: ' + escape(item.owner) : ''}</p>
         ${item.detail ? `<p>${escape(item.detail)}</p>` : ''}</div>
-      <div class="factory-task-action"><span class="factory-due">${escape(dueLabel(item.days))}${item.date && item.days !== null ? ' · ' + escape(datePt(String(item.date).slice(0,10))) : ''}</span>${action(item)}</div>
+      <div class="factory-task-action"><span class="factory-due">${item.critical ? '<strong>Crítica</strong> · ' : ''}${escape(dueLabel(item.days))}${item.date && item.days !== null ? ' · ' + escape(datePt(String(item.date).slice(0,10))) : ''}</span>${action(item)}</div>
     </article>`;
   }
   const loadingText = '<p class="muted" role="status">Consultando registros…</p>';
@@ -279,5 +279,5 @@ const factoryOverview = (() => {
       updateValidityBanner(pending.filter(p => p.type === 'maintenance' || p.type === 'calibration').length);
     } catch { /* Dashboard and Pendências show a retry message when their data is unavailable. */ }
   }
-  return {orderState, refreshValidity, openOrderTasks, dashboard, pending, renderPending, status, firstByParent, documentCoverage, isActive, isFutureStart, keysOf};
+  return {clearFilters(){ tab='all'; includeToday=false; renderPending(true); }, orderState, refreshValidity, openOrderTasks, dashboard, pending, renderPending, status, firstByParent, documentCoverage, isActive, isFutureStart, keysOf};
 })();

@@ -1937,3 +1937,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .factory-meter meter { width: 100%; accent-color: #5897e2; }
 .factory-meter .blocked { accent-color: #fb796c; }
 .factory-meter .waiting { accent-color: #e5b85d; }
+
+.order-fields { min-width:0; margin:0 0 1rem; padding:.75rem; border:1px solid var(--border); border-radius:var(--radius); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+.order-fields legend { padding:0 .4rem; font-weight:600; }
+.order-fields .form-group { margin:0; min-width:0; }
+#newOrderError:not(:empty) { margin:.75rem 0; color:var(--danger); }
+@media(max-width:600px){
+  .order-fields { grid-template-columns:1fr; }
+  :is(#view-orders,#view-operator,#view-pendencias,#newOrderForm) :is(button,input,select) { min-height:44px; }
+  #view-orders .panel:has(#ordersTable) { overflow-x:auto; }
+}

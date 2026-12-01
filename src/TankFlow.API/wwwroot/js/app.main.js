@@ -290,7 +290,6 @@ document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click
   loadView(view);
   if(view==='opimage')opBoardRefreshTimer=setInterval(loadOpImageBoard,30000);
 }));
-function toast(msg, ok = true) { const t=document.getElementById('toast');t.textContent=msg;t.className=`toast ${ok?'ok':'err'}`;setTimeout(()=>t.classList.add('hidden'),3500); }
 async function api(path,options={}, responseType='json') {
 const mth=String((options&&options.method)||'GET').toUpperCase();if(!clientRoleCanWrite(path,mth)){toast('Seu perfil não possui permissão para esta alteração.',false);throw new Error('Permissão insuficiente');}
  const session=getSession()||{};const headers={'Content-Type':'application/json',...(options.headers||{})};if(session.token)headers['X-TankFlow-Session']=session.token;const res=await fetch(`${API}${path}`,{...options,headers});if(res.status===401&&path!=='/api/auth/login'){clearSession();document.getElementById('loginGate')?.classList.remove('hidden');}if(!res.ok){const raw=await res.text();let msg=raw||res.statusText;try{const j=JSON.parse(raw);msg=j.message||j.Message||(j.reference ? `${j.title} Referência: ${j.reference}.` : j.title)||raw;}catch{}throw new Error(`${res.status}: ${msg}`);}if(responseType==='raw')return res;if(res.status===204)return null;return res.json(); }
@@ -423,12 +422,30 @@ async function downloadDataBookSummary(orderId){
     toast('Resumo PDF do Data Book baixado.');
   }catch(e){toast(e.message||String(e),false);}
 }
-function openCreateOrder(){if(!assertCanWrite())return;document.getElementById('modal').classList.remove('hidden');document.getElementById('modalContent').innerHTML=`<h2>Nova Ordem de Produção</h2><div class="form-group"><label>Número da OP</label><input id="f-number" value="OP-2026-${String(Date.now()).slice(-4)}"/></div><div class="form-group"><label>Código do Produto</label><input id="f-code" value="TQ-50000L-A516"/></div><div class="form-group"><label>Descrição</label><input id="f-desc" value="Tanque 50.000L ASTM A516 Gr.70"/></div><div class="form-group"><label>Cliente</label><input id="f-cust" value="Cliente Industrial"/></div><div class="form-group"><label>Ordem de compra</label><input id="f-po" placeholder="Número da OC/compra"/></div><div class="form-group"><label>Responsável pela obra</label><input id="f-responsible" placeholder="Nome do responsável"/></div><div class="form-group"><label>Obra <span class="required">*</span></label><select id="f-projectWork" required><option value="">Selecione a obra</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select></div><div class="form-group"><label>Data de início</label><input id="f-start" type="date" required/></div><div class="form-group"><label>Data de fim prevista</label><input id="f-end" type="date" required/></div><div class="form-group"><label>Quantidade</label><input id="f-qty" type="number" value="1"/></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" id="createOrderSubmit" onclick="createOrder()">Criar OP</button></div>`;}
+function openCreateOrder(){
+  if(!assertCanWrite()) return;
+  document.getElementById('modal').classList.remove('hidden');
+  document.getElementById('modalContent').innerHTML=`<h2 id="createOrderHeading">Nova Ordem de Produção</h2><form id="newOrderForm" aria-labelledby="createOrderHeading" onsubmit="event.preventDefault(); createOrder()"><fieldset class="order-fields"><legend>Identificação</legend><div class="form-group"><label for="f-number">Número da OP</label><input id="f-number" required maxlength="50" value="OP-2026-${String(Date.now()).slice(-4)}"/></div><div class="form-group"><label for="f-code">Código do Produto</label><input id="f-code" required maxlength="50" value="TQ-50000L-A516"/></div><div class="form-group"><label for="f-desc">Descrição</label><input id="f-desc" required maxlength="200" value="Tanque 50.000L ASTM A516 Gr.70"/></div><div class="form-group"><label for="f-cust">Cliente</label><input id="f-cust" value="Cliente Industrial"/></div></fieldset><fieldset class="order-fields"><legend>Planejamento</legend><div class="form-group"><label for="f-po">Ordem de compra</label><input id="f-po" maxlength="100" placeholder="Número da OC/compra"/></div><div class="form-group"><label for="f-responsible">Responsável pela obra</label><input id="f-responsible" maxlength="100" placeholder="Nome do responsável"/></div><div class="form-group"><label for="f-projectWork">Obra <span class="required">*</span></label><select id="f-projectWork" required><option value="">Selecione a obra</option><option value="PRT">PRT</option><option value="PRL">PRL</option></select></div><div class="form-group"><label for="f-start">Data de início</label><input id="f-start" type="date" required/></div><div class="form-group"><label for="f-end">Data de fim prevista</label><input id="f-end" type="date" required/></div><div class="form-group"><label for="f-qty">Quantidade</label><input id="f-qty" required min="1" max="100000" type="number" value="1"/></div></fieldset><p id="newOrderError" role="alert"></p>
+    <div id="discardOrder" class="hidden"><p>Descartar os dados desta nova OP?</p><div class="form-actions"><button type="button" class="btn" onclick="document.getElementById('discardOrder').classList.add('hidden');document.getElementById('cancelNewOrder').focus()">Continuar editando</button><button type="button" class="btn danger" onclick="closeModal()">Descartar</button></div></div>
+    <div class="form-actions"><button type="button" class="btn" id="cancelNewOrder">Cancelar</button><button type="submit" class="btn primary" id="createOrderSubmit">Criar OP</button></div></form>`;
+  const form = document.getElementById('newOrderForm');
+  const values = () => JSON.stringify([...form.querySelectorAll('input,select')].map(el => el.value));
+  const initial = values();
+  document.getElementById('cancelNewOrder').onclick = () => {
+    if(values() === initial) return closeModal();
+    const prompt = document.getElementById('discardOrder');
+    prompt.classList.remove('hidden');
+    prompt.querySelector('button').focus();
+  };
+  form.oninput = () => { document.getElementById('newOrderError').textContent = ''; };
+  document.getElementById('f-number').focus();
+}
 async function createOrder(){
   const field = id => document.getElementById('f-' + id).value.trim();
   const dateStart = field('start'), dateEnd = field('end'), projectWork = field('projectWork');
   if (!projectWork || !dateStart || !dateEnd || dateEnd < dateStart) {
-    toast('Selecione a obra e informe datas válidas de início e fim.', false);
+    document.getElementById('newOrderError').textContent = 'Confira a obra e as datas: o fim previsto deve ser igual ou posterior ao início.';
+    document.getElementById(!projectWork ? 'f-projectWork' : !dateStart ? 'f-start' : 'f-end').focus();
     return;
   }
   const body = {
@@ -438,15 +455,15 @@ async function createOrder(){
   };
   const button = document.getElementById('createOrderSubmit');
   if (button?.disabled) return;
-  if (button) button.disabled = true;
+  if (button) { button.disabled = true; button.textContent = 'Salvando…'; }
   try {
     setLoading(true);
     await api('/api/production-orders',{method:'POST',body:JSON.stringify(body)});
     closeModal();
     toast('OP e planejamento salvos.');
     loadOrders(); loadDashboard();
-  } catch(e) { toast(e.message,false); }
-  finally { if (button) button.disabled = false; setLoading(false); }
+  } catch(e) { document.getElementById('newOrderError').textContent = e.message; }
+  finally { if (button) { button.disabled = false; button.textContent = 'Criar OP'; } setLoading(false); }
 }
 function closeModal(){document.getElementById('modal').classList.add('hidden');}
 // Attachments and reusable custom records
