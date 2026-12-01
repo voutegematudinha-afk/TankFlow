@@ -1177,17 +1177,10 @@ app.MapGet("/api/workcenters", async (IApplicationDbContext db) =>
 // ==================== DASHBOARD ====================
 app.MapGet("/api/dashboard", async (IApplicationDbContext db) =>
 {
-    var orders = await db.ProductionOrders.ToListAsync();
-    // Contagens de produção agora são calculadas no frontend
-    // (mesma lógica das abas Ordens de Produção / OPs Concluídas, incluindo atrasadas)
-    return Results.Ok(new
-    {
-        Production = new
-        {
-            Total = orders.Count,
-            Completed = orders.Count(o => o.Status == ProductionOrderStatus.Completed)
-        }
-    });
+    var counts = await db.ProductionOrders.GroupBy(o => 1)
+        .Select(g => new { Total = g.Count(), Completed = g.Count(o => o.Status == ProductionOrderStatus.Completed) })
+        .SingleOrDefaultAsync();
+    return Results.Ok(new { Production = counts ?? new { Total = 0, Completed = 0 } });
 });
 
 // SPA fallback - serves the UI for any non-API route

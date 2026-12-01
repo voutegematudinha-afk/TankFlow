@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.4.2';
+  const version = '0.4.3';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);
@@ -201,7 +201,7 @@ const factoryOverview = (() => {
     const type = get('pendenciasType').value, work = get('pendenciasWork').value;
     const search = normalize(get('pendenciasSearch').value.trim());
     const filtered = data.pending.filter(item => (!type || item.type === type) && (!work || item.work === work)
-      && (!search || normalize([item.reference, item.context, item.owner, item.work, item.title, item.detail, types[item.type]].join(' ')).includes(search)));
+      && (!search || (item.searchText ??= normalize([item.reference, item.context, item.owner, item.work, item.title, item.detail, types[item.type]].join(' '))).includes(search)));
     const matches = filtered.filter(item => inTab(item, tab) || (includeToday && tab === 'soon' && item.days === 0));
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     page = Math.min(page, pages - 1);

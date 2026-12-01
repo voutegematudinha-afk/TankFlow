@@ -174,14 +174,13 @@
   function scoreEntry(e, terms) {
     let total = 0;
     for (const t of terms) {
-      const wordRe = new RegExp('(^|[\\s\\-_/.])' + escRe(t.v));
       let best = Infinity;
       e.fieldsN.forEach((f, i) => {
         if (!f) return;
         let s;
         if (f === t.v) s = 0;
         else if (f.startsWith(t.v)) s = 1;
-        else if (wordRe.test(f)) s = 2;
+        else if (t.wordRe.test(f)) s = 2;
         else if (f.includes(t.v)) s = 3;
         else return;
         if (i === 0) s -= 0.5; // campo principal pesa mais
@@ -193,8 +192,10 @@
     return total;
   }
 
+  const titleOrder = new Intl.Collator('pt-BR', { numeric: true });
+
   function search(entries, query) {
-    const terms = norm(query).split(/\s+/).filter(Boolean).map((v) => ({ v }));
+    const terms = norm(query).split(/\s+/).filter(Boolean).map((v) => ({ v, wordRe: new RegExp('(^|[\\s\\-_/.])' + escRe(v)) }));
     const out = {};
     for (const g of GROUPS) out[g.kind] = { total: 0, items: [] };
     if (!terms.length || norm(query).length < MIN_CHARS) return out;
@@ -203,7 +204,7 @@
       const s = scoreEntry(e, terms);
       if (s !== null) scored.push({ e, s });
     }
-    scored.sort((a, b) => a.s - b.s || a.e.title.localeCompare(b.e.title, 'pt-BR', { numeric: true }));
+    scored.sort((a, b) => a.s - b.s || titleOrder.compare(a.e.title, b.e.title));
     for (const { e } of scored) {
       const g = out[e.kind];
       g.total += 1;
