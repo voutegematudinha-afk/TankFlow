@@ -677,7 +677,7 @@ app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m
 // ==================== DATA BOOK ====================
 
 // The package and the operational summary use the same attachment rules.
-async Task<List<(string OrderId, string Category, string Name, string Stored)>> LoadDataBookFiles(Guid? orderId = null)
+async Task<List<(string OrderId, string Category, string Name, string Stored)>> LoadDataBookFiles(Guid? orderId = null, bool includeUnavailable = false)
 {
     using var scope = app.Services.CreateScope();
     var conn = scope.ServiceProvider.GetRequiredService<TankFlowDbContext>().Database.GetDbConnection();
@@ -708,7 +708,7 @@ async Task<List<(string OrderId, string Category, string Name, string Stored)>> 
     while (await reader.ReadAsync())
     {
         var stored = reader.GetString(3);
-        if (stored == Path.GetFileName(stored) && stored.IndexOfAny(['/', '\\', ':']) < 0 && File.Exists(Path.Combine(uploads, stored)))
+        if (includeUnavailable || (stored == Path.GetFileName(stored) && stored.IndexOfAny(['/', '\\', ':']) < 0 && File.Exists(Path.Combine(uploads, stored))))
             files.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), stored));
     }
     return files;
@@ -722,17 +722,14 @@ app.MapGet("/api/databook-documents/coverage", async () =>
 });
 
 // ==================== DATA BOOK DOCUMENTS ZIP ====================
-app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, string? categories) => {
+app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, string? categories, DataBookFileAccess fileAccess, HttpContext context) => {
     using var scope=app.Services.CreateScope(); var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
     var order=await db.ProductionOrders.AsNoTracking().FirstOrDefaultAsync(x=>x.Id==orderId); if(order is null)return (IResult)Results.NotFound("OP não encontrada.");
-    var files = await LoadDataBookFiles(orderId);
-    var zipPath = Path.Combine(Path.GetTempPath(), $"tankflow-databook-{Guid.NewGuid():N}.zip");
-    var output = new FileStream(zipPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
-        FileOptions.Asynchronous | FileOptions.DeleteOnClose);
+    var files = await LoadDataBookFiles(orderId, includeUnavailable: true);
+    Stream? output = null;
+    var handedOff = false;
     try
     {
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
-        {
         // Ordem padrão das categorias (labels em MAIÚSCULO)
         var allCategories=new (string key, string label)[]{
             ("indice","INDICE"),
@@ -762,6 +759,42 @@ app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, st
             folders[key]=$"{n:00} - {label}";
             n++;
         }
+        var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration);
+        var included = files.Where(file => folders.ContainsKey(file.Category)).ToList();
+        var problems = new List<object>();
+        bool ValidStoredName(string name) => !string.IsNullOrWhiteSpace(name) && name is not "." and not ".."
+            && name == Path.GetFileName(name) && name.IndexOfAny(['/', '\\', ':', '\0']) < 0;
+        string Reason(Exception ex) => ex switch
+        {
+            FileNotFoundException or DirectoryNotFoundException => "Anexo não encontrado",
+            UnauthorizedAccessException => "Anexo inacessível",
+            _ => "Anexo inacessível"
+        };
+        IResult Failure(string message) => Results.Json(new {
+            message, orderNumber = order.OrderNumber, attachments = problems
+        }, statusCode: StatusCodes.Status409Conflict);
+        foreach (var file in included)
+        {
+            if (!ValidStoredName(file.Stored))
+            {
+                problems.Add(new { name = file.Name, reason = "Caminho do anexo inválido" });
+                continue;
+            }
+            try
+            {
+                await using var source = fileAccess.OpenAttachment(Path.Combine(uploads, file.Stored));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                problems.Add(new { name = file.Name, reason = Reason(ex) });
+            }
+        }
+        if (problems.Count != 0)
+            return Failure("Não foi possível gerar o Data Book completo. Verifique os anexos indicados.");
+
+        output = fileAccess.CreateTemporaryZip();
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
+        {
         foreach(var folder in folders.Values)archive.CreateEntry(folder.TrimEnd('/')+"/");
         // Carimbo de geração do Data Book
         {
@@ -776,16 +809,60 @@ app.MapGet("/api/databook-documents/{orderId:guid}/zip", async (Guid orderId, st
             }
         }
 
-        var uploads=TankFlowStorage.UploadsPath(app.Environment, app.Configuration);var used=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        async Task AddFile(string folder,string original,string stored){var filePath=Path.Combine(uploads,stored);if(!File.Exists(filePath))return;var name=Path.GetFileName(original);var rel=folder+"/"+name;var stem=Path.GetFileNameWithoutExtension(name);var ext=Path.GetExtension(name);var n=2;while(!used.Add(rel)){name=$"{stem} ({n++}){ext}";rel=folder+"/"+name;}var entry=archive.CreateEntry(rel,CompressionLevel.Optimal);await using var dest=entry.Open();await using var source=File.OpenRead(filePath);await source.CopyToAsync(dest);}
-        foreach (var file in files)
-            if (folders.TryGetValue(file.Category, out var folder)) await AddFile(folder, file.Name, file.Stored);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in included)
+        {
+            var folder = folders[file.Category];
+            var name = Path.GetFileName(file.Name);
+            var rel = folder + "/" + name;
+            var stem = Path.GetFileNameWithoutExtension(name);
+            var ext = Path.GetExtension(name);
+            var duplicateNumber = 2;
+            while (!used.Add(rel)) { name = $"{stem} ({duplicateNumber++}){ext}"; rel = folder + "/" + name; }
+            Stream source;
+            try { source = fileAccess.OpenAttachment(Path.Combine(uploads, file.Stored)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                problems.Add(new { name = file.Name, reason = Reason(ex) });
+                return Failure("Não foi possível gerar o Data Book completo. Verifique os anexos indicados.");
+            }
+            await using (source)
+            {
+                var entry = archive.CreateEntry(rel, CompressionLevel.Optimal);
+                await using var dest = entry.Open();
+                var buffer = new byte[81920];
+                while (true)
+                {
+                    int count;
+                    try { count = await source.ReadAsync(buffer, context.RequestAborted); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        problems.Add(new { name = file.Name, reason = "Falha na leitura do anexo" });
+                        return Failure("Não foi possível gerar o Data Book completo. Verifique os anexos indicados.");
+                    }
+                    if (count == 0) break;
+                    await dest.WriteAsync(buffer.AsMemory(0, count), context.RequestAborted);
+                }
+            }
+        }
         }
         output.Position = 0;
         var safeOrder = string.Concat(order.OrderNumber.Select(ch => char.IsLetterOrDigit(ch) || ch == '-' || ch == '_' ? ch : '_'));
-        return Results.File(output, "application/zip", $"DataBook_OP_{safeOrder}.zip");
+        var result = Results.File(output, "application/zip", $"DataBook_OP_{safeOrder}.zip");
+        handedOff = true;
+        return result;
     }
-    catch { await output.DisposeAsync(); throw; }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Falha na compactação do Data Book da OP {OrderId}.", orderId);
+        return Results.Json(new { message = "Não foi possível gerar o Data Book completo. Falha na compactação.", orderNumber = order.OrderNumber },
+            statusCode: StatusCodes.Status500InternalServerError);
+    }
+    finally
+    {
+        // A completed ZIP is handed to Results.File; failure paths must delete the temporary file.
+        if (output is not null && !handedOff) await output.DisposeAsync();
+    }
 });
 
 app.MapPost("/api/production-orders/{id:guid}/databook", async (Guid id, IMediator m, HttpContext context) =>

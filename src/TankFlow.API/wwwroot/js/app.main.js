@@ -272,7 +272,7 @@ async function restoreBackupFile(input){const file=input?.files?.[0];if(!file)re
 function saveDataBookTemplate(name,keys){const all=JSON.parse(localStorage.getItem(TF_DB_TEMPLATES_KEY)||'{}');all[name]=keys;localStorage.setItem(TF_DB_TEMPLATES_KEY,JSON.stringify(all));}
 function listDataBookTemplates(){try{return JSON.parse(localStorage.getItem(TF_DB_TEMPLATES_KEY)||'{}');}catch{return {};}}
 function deleteDataBookTemplate(name){const all=listDataBookTemplates();delete all[name];localStorage.setItem(TF_DB_TEMPLATES_KEY,JSON.stringify(all));}
-async function getOrderDataBookModel(orderId){try{const rows=await api('/api/custom-records/databook-model?parentId='+encodeURIComponent(orderId));if(!rows||!rows.length)return {name:'padrao',keys:dataBookDocCategories.map(c=>c.key)};const r=rows[0];const keys=Array.isArray(r.keys)?r.keys:(typeof r.keys==='string'?JSON.parse(r.keys||'[]'):dataBookDocCategories.map(c=>c.key));return {id:r.id||r.Id,name:r.name||'padrao',keys:keys&&keys.length?keys:dataBookDocCategories.map(c=>c.key)};}catch{return {name:'padrao',keys:dataBookDocCategories.map(c=>c.key)};}}
+async function getOrderDataBookModel(orderId,strict=false){try{const rows=await api('/api/custom-records/databook-model?parentId='+encodeURIComponent(orderId));if(!rows||!rows.length)return {name:'padrao',keys:dataBookDocCategories.map(c=>c.key)};const r=rows[0];const keys=Array.isArray(r.keys)?r.keys:(typeof r.keys==='string'?JSON.parse(r.keys||'[]'):dataBookDocCategories.map(c=>c.key));return {id:r.id||r.Id,name:r.name||'padrao',keys:keys&&keys.length?keys:dataBookDocCategories.map(c=>c.key)};}catch(e){if(strict)throw e;return {name:'padrao',keys:dataBookDocCategories.map(c=>c.key)};}}
 async function setOrderDataBookModel(orderId,name,keys){const existing=await api('/api/custom-records/databook-model?parentId='+encodeURIComponent(orderId));const id=(existing&&existing[0]&&(existing[0].id||existing[0].Id))||crypto.randomUUID();await api('/api/custom-records/databook-model',{method:'POST',body:JSON.stringify({id,parentId:orderId,name,keys})});}
 
 function updateValidityBanner(count){const b=document.getElementById('validityBanner');const t=document.getElementById('validityBannerText');if(!b)return;if(count>0){b.classList.add('show');if(t)t.textContent=`${count} validade(s) vencendo em até 7 dias ou já vencida(s). Verifique o Dashboard.`;}else b.classList.remove('show');}
@@ -682,13 +682,33 @@ function saveEditedDataBookTemplate(originalName,orderId){const name=(document.g
 async function removeDataBookTemplate(name,orderId){if(!(await modalConfirm('Excluir o modelo "'+name+'"? OPs que já usam este modelo mantêm a seleção de pastas atual.','Excluir modelo')))return;deleteDataBookTemplate(name);toast('Modelo excluído');openManageDataBookTemplates(orderId);}
 async function downloadDataBookZip(orderId){
   try{
-    const model=await getOrderDataBookModel(orderId);
+    const model=await getOrderDataBookModel(orderId,true);
     let path=`/api/databook-documents/${encodeURIComponent(orderId)}/zip`;
     if(model.name!=='padrao'&&model.keys?.length){
       const ordered=dataBookDocCategories.map(c=>c.key).filter(k=>model.keys.includes(k));
       path+=`?categories=${encodeURIComponent(ordered.join(','))}`;
     }
-    const response=await api(path,{},'raw');
+    const session=getSession()||{};
+    const response=await fetch(API+path,{headers:{'X-TankFlow-Session':session.token||''}});
+    if(response.status===401){
+      clearSession();document.getElementById('loginGate')?.classList.remove('hidden');
+      throw new Error('Sessão expirada. Faça login novamente.');
+    }
+    if(!response.ok){
+      let detail;
+      try { detail=await response.json(); } catch { /* resposta inesperada */ }
+      if(detail?.message?.startsWith('Não foi possível gerar o Data Book completo')){
+        const list=Array.isArray(detail.attachments)?detail.attachments:[];
+        const host=document.getElementById('modalContent');
+        host.innerHTML=`<h2>Não foi possível gerar o Data Book completo</h2>
+          <p>${escapeAssetText(detail.orderNumber?'OP: '+detail.orderNumber:detail.message)}</p>
+          ${list.length?`<p>Verifique os anexos abaixo:</p><div class="list" style="max-height:45vh;overflow:auto">${list.map(item=>`<div class="list-item"><strong>${escapeAssetText(item.name)}</strong><span>${escapeAssetText(item.reason)}</span></div>`).join('')}</div>`:`<p>${escapeAssetText(detail.message)}</p>`}
+          <div class="form-actions"><button class="btn primary" type="button" onclick="closeModal()">Fechar</button></div>`;
+        document.getElementById('modal').classList.remove('hidden');
+        return;
+      }
+      throw new Error(detail?.message||detail?.title||`Erro ${response.status} ao gerar o Data Book.`);
+    }
     if(response.headers.get('content-type')?.split(';')[0]!=='application/zip'){
       throw new Error('O servidor não retornou um arquivo ZIP.');
     }
@@ -706,7 +726,7 @@ async function downloadDataBookZip(orderId){
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
-    toast('Download do Data Book iniciado.');
+    toast('Data Book gerado com sucesso. Download iniciado.');
     if(!isReadonly()) logAudit('databook_gerado',orderId,model.name||'padrao');
   }catch(e){
     toast(e.message||'Não foi possível baixar o Data Book.',false);

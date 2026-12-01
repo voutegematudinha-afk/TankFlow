@@ -13,6 +13,7 @@ public static class TankFlowHost
     public static async Task<WebApplication> BuildAsync(WebApplicationBuilder builder)
     {
         builder.Services.AddSingleton<RestoreGate>();
+        builder.Services.AddSingleton<DataBookFileAccess>();
         builder.Services.AddSingleton<DailyBackupService>();
         builder.Services.AddHostedService(sp => sp.GetRequiredService<DailyBackupService>());
 

@@ -529,8 +529,15 @@ public sealed class TankFlowTests : IDisposable
         File.Delete(Path.Combine(_app.Folder, "wwwroot", "uploads", linkedFile));
         var remaining = (await GetJson("/api/databook-documents/coverage")).GetProperty(order.ToString());
         Assert.Equal("indice", Assert.Single(remaining.EnumerateArray()).GetString());
-        using var after = new ZipArchive(new MemoryStream(await _client.GetByteArrayAsync(path)), ZipArchiveMode.Read);
-        Assert.Null(after.GetEntry("01 - CERTIFICADOS DE MATERIAIS/certificado.txt"));
+        using var after = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.Conflict, after.StatusCode);
+        var failure = await after.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains(failure.GetProperty("attachments").EnumerateArray(), item =>
+            item.GetProperty("name").GetString() == "certificado.txt" &&
+            item.GetProperty("reason").GetString() == "Anexo não encontrado");
+        // A missing certificate outside the requested model must not block the index ZIP.
+        using var indexZip = new ZipArchive(new MemoryStream(await _client.GetByteArrayAsync($"/api/databook-documents/{order}/zip?categories=indice")), ZipArchiveMode.Read);
+        Assert.NotNull(indexZip.GetEntry("00 - INDICE/indice.txt"));
     }
 
     [Fact]
@@ -575,6 +582,202 @@ public sealed class TankFlowTests : IDisposable
         Assert.Equal(JsonValueKind.Null, entries[b].GetProperty("projectWork").ValueKind);
     }
 
+
+    private async Task<(string Id, string Stored)> UploadDataBookAttachment(Guid order, string name, string text = "documento")
+    {
+        using var form = new MultipartFormDataContent { { new StringContent(text), "file", name } };
+        using var response = await _client.PostAsync($"/api/attachments/databook-docs/{order}/indice", form);
+        response.EnsureSuccessStatusCode();
+        var info = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return (info.GetProperty("id").GetString()!, Path.GetFileName(info.GetProperty("url").GetString())!);
+    }
+
+    private async Task SetStoredName(string id, string stored)
+    {
+        await using var db = new SqliteConnection($"Data Source={Path.Combine(_app.Folder, "test.db")};Pooling=False");
+        await db.OpenAsync();
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = "UPDATE TankFlowAttachments SET StoredName=$stored WHERE Id=$id";
+        cmd.Parameters.AddWithValue("$stored", stored);
+        cmd.Parameters.AddWithValue("$id", id);
+        Assert.Equal(1, await cmd.ExecuteNonQueryAsync());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task MissingAttachmentsReturnAllNamesAndKeepDatabaseRecords(int missingCount)
+    {
+        await Login();
+        var order = await CreateOrder();
+        var uploaded = new List<(string Id, string Stored)>();
+        for (var i = 0; i < missingCount; i++)
+            uploaded.Add(await UploadDataBookAttachment(order, $"ausente-{i}.txt"));
+        foreach (var entry in uploaded) File.Delete(Path.Combine(_app.Folder,"wwwroot","uploads",entry.Stored));
+        using var response = await _client.GetAsync($"/api/databook-documents/{order}/zip?categories=indice");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.NotEqual("application/zip", response.Content.Headers.ContentType?.MediaType);
+        var result = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.StartsWith("OP-TESTE-", result.GetProperty("orderNumber").GetString());
+        var issues = result.GetProperty("attachments").EnumerateArray().ToArray();
+        Assert.Equal(missingCount, issues.Length);
+        for (var i = 0; i < missingCount; i++)
+            Assert.Contains(issues, item => item.GetProperty("name").GetString() == $"ausente-{i}.txt" && item.GetProperty("reason").GetString() == "Anexo não encontrado");
+        Assert.Equal(missingCount, (await GetJson($"/api/attachments/databook-docs/{order}")).GetArrayLength());
+    }
+
+    [Fact]
+    public async Task MissingLinkedWelderAndLpAttachmentsAreReported()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var welder = Guid.NewGuid();
+        var report = Guid.NewGuid();
+        await Post("/api/custom-records/order-welder", new { id = welder, parentId = order });
+        await Post("/api/custom-records/lp-report", new { id = report, parentId = order });
+        using var first = new MultipartFormDataContent { { new StringContent("eps"), "file", "eps.txt" } };
+        using var second = new MultipartFormDataContent { { new StringContent("lp"), "file", "lp.txt" } };
+        using var uploadA = await _client.PostAsync($"/api/attachments/order-welder/{welder}/EPS", first);
+        using var uploadB = await _client.PostAsync($"/api/attachments/lp-report/{report}/arquivo", second);
+        uploadA.EnsureSuccessStatusCode(); uploadB.EnsureSuccessStatusCode();
+        foreach (var response in new[] { uploadA, uploadB })
+        {
+            var info = await response.Content.ReadFromJsonAsync<JsonElement>();
+            File.Delete(Path.Combine(_app.Folder, "wwwroot", "uploads", Path.GetFileName(info.GetProperty("url").GetString())!));
+        }
+        using var result = await _client.GetAsync($"/api/databook-documents/{order}/zip");
+        Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
+        var names = (await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("attachments").EnumerateArray()
+            .Select(item => item.GetProperty("name").GetString()).ToArray();
+        Assert.Equal(2, names.Length);
+        Assert.Contains("EPS - eps.txt", names);
+        Assert.Contains("lp.txt", names);
+    }
+
+    [Fact]
+    public async Task InvalidStoredPathIsRejectedWithoutDeletingOrReadingOutsideUploads()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var file = await UploadDataBookAttachment(order, "caminho-invalido.txt");
+        await SetStoredName(file.Id, "../fora.txt");
+        using var response = await _client.GetAsync($"/api/databook-documents/{order}/zip");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var issue = Assert.Single((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("attachments").EnumerateArray());
+        Assert.Equal("Caminho do anexo inválido", issue.GetProperty("reason").GetString());
+        Assert.Equal("caminho-invalido.txt", issue.GetProperty("name").GetString());
+        Assert.True(File.Exists(Path.Combine(_app.Folder, "wwwroot", "uploads", file.Stored)));
+        Assert.Single((await GetJson($"/api/attachments/databook-docs/{order}")).EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("inaccessible", "Anexo inacessível")]
+    [InlineData("read", "Falha na leitura do anexo")]
+    [InlineData("disappeared", "Anexo não encontrado")]
+    public async Task InaccessibleAndUnreadableAttachmentCannotProduceZip(string fault, string reason)
+    {
+        await Login();
+        var order = await CreateOrder();
+        var file = await UploadDataBookAttachment(order, "teste-leitura.txt");
+        _app.FileAccess.Fault = fault;
+        _app.FileAccess.Target = file.Stored;
+        using var response = await _client.GetAsync($"/api/databook-documents/{order}/zip");
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var issue = Assert.Single((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("attachments").EnumerateArray());
+        Assert.Equal("teste-leitura.txt", issue.GetProperty("name").GetString());
+        Assert.Equal(reason, issue.GetProperty("reason").GetString());
+        Assert.True(File.Exists(Path.Combine(_app.Folder,"wwwroot","uploads",file.Stored)));
+        Assert.Single((await GetJson($"/api/attachments/databook-docs/{order}")).EnumerateArray());
+        if (_app.FileAccess.TemporaryPath is not null) Assert.False(File.Exists(_app.FileAccess.TemporaryPath));
+    }
+
+    [Fact]
+    public async Task CompressionFailureDoesNotReturnOrLeavePartialZip()
+    {
+        await Login();
+        var order = await CreateOrder();
+        var file = await UploadDataBookAttachment(order, "preservado.txt");
+        _app.FileAccess.Fault = "write";
+        using var response = await _client.GetAsync($"/api/databook-documents/{order}/zip");
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        Assert.NotEqual("application/zip", response.Content.Headers.ContentType?.MediaType);
+        Assert.Contains("Falha na compactação", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("message").GetString());
+        Assert.NotNull(_app.FileAccess.TemporaryPath);
+        Assert.False(File.Exists(_app.FileAccess.TemporaryPath));
+        Assert.True(File.Exists(Path.Combine(_app.Folder,"wwwroot","uploads",file.Stored)));
+        Assert.Single((await GetJson($"/api/attachments/databook-docs/{order}")).EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("PRT")]
+    [InlineData("PRL")]
+    public async Task ManyAttachmentsAndWorkTypeSurviveDataBookGeneration(string work)
+    {
+        await Login();
+        var order = await CreateOrder();
+        await Post("/api/custom-records/order-meta", new { id = Guid.NewGuid(), parentId = order, projectWork = work });
+        for (var i = 0; i < 50; i++) await UploadDataBookAttachment(order, $"arquivo-{i:D2}.txt", $"conteudo {i}");
+        var path = $"/api/databook-documents/{order}/zip?categories=indice";
+        using var response = await _client.GetAsync(path);
+        response.EnsureSuccessStatusCode();
+        using var zip = new ZipArchive(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        for (var i = 0; i < 50; i++)
+        {
+            var entry = zip.GetEntry($"00 - INDICE/arquivo-{i:D2}.txt");
+            Assert.NotNull(entry);
+            using var reader = new StreamReader(entry.Open());
+            Assert.Equal($"conteudo {i}", await reader.ReadToEndAsync());
+        }
+        Assert.Equal(work, (await GetJson($"/api/production-orders/{order}")).GetProperty("customMetadata").GetProperty("projectWork").GetString());
+        Assert.Equal(50, (await GetJson($"/api/attachments/databook-docs/{order}")).GetArrayLength());
+    }
+
+    private sealed class FaultingFileAccess : DataBookFileAccess
+    {
+        public string? Fault { get; set; }
+        public string? Target { get; set; }
+        public string? TemporaryPath { get; private set; }
+        private int _targetOpens;
+        public override Stream OpenAttachment(string path)
+        {
+            if (Path.GetFileName(path) == Target)
+            {
+                _targetOpens++;
+                if (Fault == "inaccessible") throw new UnauthorizedAccessException();
+                if (Fault == "disappeared" && _targetOpens > 1) throw new FileNotFoundException();
+                if (Fault == "read" && _targetOpens > 1) return new FaultingStream(base.OpenAttachment(path), failRead:true);
+            }
+            return base.OpenAttachment(path);
+        }
+        public override Stream CreateTemporaryZip()
+        {
+            var stream = base.CreateTemporaryZip();
+            TemporaryPath = ((FileStream)stream).Name;
+            return Fault == "write" ? new FaultingStream(stream, failWrite:true) : stream;
+        }
+    }
+
+    private sealed class FaultingStream(Stream inner, bool failRead = false, bool failWrite = false) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => inner.CanWrite;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override void Flush() => inner.Flush();
+        public override int Read(byte[] buffer, int offset, int count) => failRead ? throw new IOException("synthetic read error") : inner.Read(buffer, offset, count);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            failRead ? ValueTask.FromException<int>(new IOException("synthetic read error")) : inner.ReadAsync(buffer, cancellationToken);
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => inner.SetLength(value);
+        public override void Write(byte[] buffer, int offset, int count) { if (failWrite) throw new IOException("synthetic zip error"); inner.Write(buffer, offset, count); }
+        public override void Write(ReadOnlySpan<byte> buffer) { if (failWrite) throw new IOException("synthetic zip error"); inner.Write(buffer); }
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
+            failWrite ? ValueTask.FromException(new IOException("synthetic zip error")) : inner.WriteAsync(buffer, cancellationToken);
+        protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
+        public override async ValueTask DisposeAsync() { await inner.DisposeAsync(); GC.SuppressFinalize(this); }
+    }
+
     public void Dispose() { _client.Dispose(); _app.Dispose(); }
 
     private sealed class TestApp : WebApplicationFactory<Program>
@@ -584,6 +787,7 @@ public sealed class TankFlowTests : IDisposable
         private readonly bool _development;
         public string Folder => _folder;
         public bool KeepFiles { get; set; }
+        public FaultingFileAccess FileAccess { get; } = new();
         public TestApp(string? folder = null, bool development = false)
         {
             _folder = folder ?? Path.Combine(Path.GetTempPath(), "tankflow-test-" + Guid.NewGuid().ToString("N"));
@@ -607,6 +811,8 @@ public sealed class TankFlowTests : IDisposable
             }));
             builder.ConfigureServices(services =>
             {
+                services.RemoveAll<DataBookFileAccess>();
+                services.AddSingleton<DataBookFileAccess>(FileAccess);
                 services.RemoveAll<DbContextOptions<TankFlowDbContext>>();
                 services.RemoveAll<TankFlowDbContext>();
                 services.AddDbContext<TankFlowDbContext>(options => options.UseSqlite($"Data Source={Path.Combine(_folder, "test.db")}"));
