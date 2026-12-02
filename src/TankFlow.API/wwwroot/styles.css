@@ -1955,7 +1955,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .qr-option small, .qr-origin { display:block; }
 .qr-actions { flex-wrap:wrap; }
 .qr-actions .btn, #qrRecord .btn { min-height:44px; }
-body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChip):not(#logoutButton) { display:none; }
+body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChip):not(#logoutButton):not(#themeToggle) { display:none; }
 #qrRecord ul { padding-inline-start:20px; }
 #qrRecord h2, #qrRecord h3, #qrRecord p { margin-block:8px; overflow-wrap:anywhere; }
 #qrPreview { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:10px; }
@@ -1980,7 +1980,9 @@ body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChi
   .qr-label { min-height:45mm; }
 }
 
-#themeToggle { position:fixed; right:16px; bottom:16px; z-index:10001; min-height:44px; box-shadow:var(--shadow-sm); }
+#themeToggle { display:inline-flex; align-items:center; justify-content:center; width:44px; min-height:44px; padding:0; }
+.theme-moon, :root[data-theme="light"] .theme-sun { display:none; }
+:root[data-theme="light"] .theme-moon { display:block; }
 :root[data-theme="light"] {
   color-scheme:light;
   --bg:#f2f5f9;
@@ -2004,5 +2006,4 @@ body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChi
 :root[data-theme="light"] .sidebar { background:var(--panel); }
 :root[data-theme="light"] .btn.primary { color:#fff; }
 :root[data-theme="light"] :is(.topbar,.nav-btn:not(.active),.table-wrap) { color:var(--text); }
-body { padding-bottom:64px; }
 @media print { #themeToggle { display:none !important; } }

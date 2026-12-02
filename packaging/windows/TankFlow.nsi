@@ -88,13 +88,15 @@ Section "TankFlow"
   File /r "${PAYLOAD}/*"
   Delete "$INSTDIR\app\wwwroot\js\app.legacy.js"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  CreateShortcut "$SMPROGRAMS\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe"
-  CreateShortcut "$DESKTOP\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe"
+  CreateShortcut "$SMPROGRAMS\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe" "" "$INSTDIR\app\TankFlow.exe" 0
+  CreateShortcut "$DESKTOP\TankFlow.lnk" "$INSTDIR\app\TankFlow.exe" "" "$INSTDIR\app\TankFlow.exe" 0
   WriteRegStr HKCU "${UninstallKey}" "DisplayName" "TankFlow"
   WriteRegStr HKCU "${UninstallKey}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UninstallKey}" "UninstallString" '$\"$INSTDIR\Desinstalar.exe$\"'
   WriteRegStr HKCU "${UninstallKey}" "DisplayIcon" "$INSTDIR\app\TankFlow.exe"
   WriteRegStr HKCU "${UninstallKey}" "InstallLocation" "$INSTDIR"
+  ; Refresh Windows shell associations after replacing the executable and shortcuts.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
 Section "Uninstall"

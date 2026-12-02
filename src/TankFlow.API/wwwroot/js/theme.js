@@ -6,7 +6,9 @@
     const button = document.getElementById('themeToggle');
     const update = () => {
       const light = root.dataset.theme === 'light';
-      button.textContent = light ? 'Tema escuro' : 'Tema claro';
+      const label = light ? 'Ativar tema escuro' : 'Ativar tema claro';
+      button.setAttribute('aria-label', label);
+      button.title = label;
     };
     button.addEventListener('click', () => {
       root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';

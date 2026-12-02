@@ -1,23 +1,23 @@
 /* TankFlow service worker — shell offline + cache de assets estáticos */
-const CACHE = 'tankflow-0.4.7';
+const CACHE = 'tankflow-0.4.8';
 const ASSETS = [
   '/',
   '/index.html',
-  '/styles.css?v=0.4.7',
+  '/styles.css?v=0.4.8',
   '/app.js',
-  '/js/theme.js?v=0.4.7',
+  '/js/theme.js?v=0.4.8',
   '/manifest.webmanifest',
-  '/icon-192.png',
-  '/icon-512.png',
+  '/icon-192.png?v=0.4.8',
+  '/icon-512.png?v=0.4.8',
   '/img-polo-logo-lp.jpg',
   '/js/config.js',
   '/js/utils.js',
   '/js/ui.js',
   '/js/auth.js',
   '/js/api.js',
-  '/js/polo-qr.js?v=0.4.7',
-  '/js/app.main.js?v=0.4.7',
-  '/js/factory-overview.js?v=0.4.7'
+  '/js/polo-qr.js?v=0.4.8',
+  '/js/app.main.js?v=0.4.8',
+  '/js/factory-overview.js?v=0.4.8'
 ];
 
 self.addEventListener('install', (e) => {
