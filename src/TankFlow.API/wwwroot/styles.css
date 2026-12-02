@@ -1947,3 +1947,62 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   :is(#view-orders,#view-operator,#view-pendencias,#newOrderForm) :is(button,input,select) { min-height:44px; }
   #view-orders .panel:has(#ordersTable) { overflow-x:auto; }
 }
+
+/* POLO QR */
+#qrResults { margin: 12px 0; }
+.qr-option { display:flex; align-items:center; gap:12px; min-height:48px; padding:4px 10px; border-bottom:1px solid var(--border); cursor:pointer; }
+.qr-option input { flex:none; width:20px; height:20px; }
+.qr-option small, .qr-origin { display:block; }
+.qr-actions { flex-wrap:wrap; }
+.qr-actions .btn, #qrRecord .btn { min-height:44px; }
+body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChip):not(#logoutButton) { display:none; }
+#qrRecord ul { padding-inline-start:20px; }
+#qrRecord h2, #qrRecord h3, #qrRecord p { margin-block:8px; overflow-wrap:anywhere; }
+#qrPreview { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:10px; }
+.qr-label { display:grid; grid-template-columns:36mm 1fr; align-items:center; gap:2mm; border:1px solid #b7b7b7; border-top:3px solid #f07824; background:#fff; color:#111; padding:3mm; break-inside:avoid; }
+.qr-label header { grid-column:1/-1; font-weight:700; }
+.qr-label img { width:36mm; height:36mm; image-rendering:pixelated; }
+.qr-placeholder {
+  display:grid; place-items:center; text-align:center; font-weight:700;
+  width:36mm; height:36mm; padding:2mm; border:1px dashed #717171; color:#444;
+}
+.qr-label p { color:#333; }
+.qr-label div { overflow-wrap:anywhere; }
+@media (max-width:600px) {
+  #qrRecord .qr-actions { align-items:stretch; flex-direction:column; }
+}
+@media print {
+  #view-qr .qr-sample { display:none !important; }
+  body:has(#view-qr.active #qrCentral:not(.hidden) .qr-label) { background:#fff; color:#111; }
+  body:has(#view-qr.active #qrCentral:not(.hidden) .qr-label) :is(.sidebar,.topbar,.readonly-banner,#validityBanner,#toast,#qrCentral > :not(#qrPreview)) { display:none !important; }
+  body:has(#view-qr.active #qrCentral:not(.hidden) .qr-label) :is(.app,.main,#qrCentral) { display:block; background:white; margin:0; padding:0; border:0; box-shadow:none; }
+  #view-qr.active #qrPreview { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .qr-label { min-height:45mm; }
+}
+
+#themeToggle { position:fixed; right:16px; bottom:16px; z-index:10001; min-height:44px; box-shadow:var(--shadow-sm); }
+:root[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f2f5f9;
+  --panel:#fff;
+  --panel2:#eaf0f6;
+  --panel3:#dce6f1;
+  --border:#c4d0df;
+  --border-strong:#9fb2c9;
+  --text:#14253c;
+  --muted:#415671;
+  --muted2:#53677e;
+  --primary:#aa4709;
+  --primary-hover:#8c3604;
+  --success:#146039;
+  --warning:#85490a;
+  --danger:#ab2634;
+  --hold:#953e10;
+  --shadow-sm:0 1px 3px #172d4b22;
+  --shadow:0 8px 24px #172d4b24;
+}
+:root[data-theme="light"] .sidebar { background:var(--panel); }
+:root[data-theme="light"] .btn.primary { color:#fff; }
+:root[data-theme="light"] :is(.topbar,.nav-btn:not(.active),.table-wrap) { color:var(--text); }
+body { padding-bottom:64px; }
+@media print { #themeToggle { display:none !important; } }

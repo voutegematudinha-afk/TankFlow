@@ -29,6 +29,7 @@ namespace TankFlow.API.Endpoints;
 public static class TankFlowEndpointExtensions
 {
     private const int PasswordIterations = 210000;
+    internal sealed record OrderSchedulePatch(DateOnly DateStart, DateOnly DateEnd, string? PurchaseOrder, string? Responsible);
     public sealed record ProductionOrderPlan(DateOnly DateStart, DateOnly DateEnd, string? PurchaseOrder, string? Responsible, string ProjectWork);
     public sealed record ProductionOrderCreateRequest(string OrderNumber, Guid ProductId, string ProductCode,
         string ProductDescription, int Quantity, string? CustomerName = null, ProductionOrderPlan? Plan = null);
@@ -717,6 +718,58 @@ app.MapGet("/api/production-orders", async (IApplicationDbContext db) =>
         rows.Add(new { o.Id, o.OrderNumber, o.ProductCode, o.ProductDescription, o.CustomerName, Status=o.Status.ToString(), HoldReason=o.HoldReason.ToString(), o.HoldNotes, o.Operations, DateStart=start, DateEnd=end, PurchaseOrder=po, Responsible=resp, ProjectWork=projectWork });
     }
     return Results.Ok(rows);
+});
+
+app.MapPatch("/api/production-orders/{id:guid}/planning", async (Guid id, OrderSchedulePatch input, TankFlowDbContext db, CancellationToken ct) =>
+{
+    if (input.DateStart == default || input.DateEnd < input.DateStart ||
+        input.PurchaseOrder?.Length > 100 || input.Responsible?.Length > 100)
+        return Results.BadRequest(new { message = "Confira as datas e use até 100 caracteres na OC e no responsável." });
+
+    await using var transaction = await db.Database.BeginTransactionAsync(ct);
+    var order = await db.ProductionOrders.Where(o => o.Id == id).Select(o => new { o.Status }).FirstOrDefaultAsync(ct);
+    if (order is null) return Results.NotFound();
+    if (order.Status is ProductionOrderStatus.Completed or ProductionOrderStatus.Cancelled)
+        return Results.Conflict(new { message = "OP concluída ou cancelada: o planejamento não pode ser editado." });
+
+    await using var cmd = db.Database.GetDbConnection().CreateCommand();
+    cmd.Transaction = transaction.GetDbTransaction();
+    var parent = id.ToString();
+    DbAdd(cmd, "$parent", parent);
+    cmd.CommandText = "SELECT Payload FROM TankFlowCustomRecords WHERE RecordType='archive-state' AND ParentId=$parent";
+    await using (var states = await cmd.ExecuteReaderAsync(ct))
+    {
+        while (await states.ReadAsync(ct))
+        {
+            using var state = JsonDocument.Parse(states.GetString(0));
+            if (state.RootElement.TryGetProperty("status", out var value) &&
+                string.Equals(value.GetString(), "closed", StringComparison.OrdinalIgnoreCase))
+                return Results.Conflict(new { message = "OP encerrada: edição bloqueada." });
+        }
+    }
+    cmd.CommandText = "SELECT Id, Payload FROM TankFlowCustomRecords WHERE RecordType='order-meta' AND ParentId=$parent ORDER BY UpdatedAt DESC LIMIT 1";
+    var metaId = Guid.NewGuid().ToString();
+    var payload = new JsonObject();
+    await using (var reader = await cmd.ExecuteReaderAsync(ct))
+    {
+        if (await reader.ReadAsync(ct))
+        {
+            metaId = reader.GetString(0);
+            payload = JsonNode.Parse(reader.GetString(1))!.AsObject();
+        }
+    }
+    payload["id"] = metaId;
+    payload["parentId"] = parent;
+    payload["dateStart"] = input.DateStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    payload["dateEnd"] = input.DateEnd.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    if (input.PurchaseOrder is not null) payload["purchaseOrder"] = input.PurchaseOrder.Trim();
+    if (input.Responsible is not null) payload["responsible"] = input.Responsible.Trim();
+    var json = payload.ToJsonString();
+    var at = DateTime.UtcNow.ToString("O");
+    await db.Database.ExecuteSqlInterpolatedAsync(
+        $"INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES ({metaId},'order-meta',{parent},{json},{at}) ON CONFLICT(Id) DO UPDATE SET Payload=excluded.Payload, UpdatedAt=excluded.UpdatedAt", ct);
+    await transaction.CommitAsync(ct);
+    return Results.NoContent();
 });
 
 app.MapGet("/api/production-orders/{id:guid}", async (Guid id, IApplicationDbContext db) =>

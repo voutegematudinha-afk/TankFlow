@@ -52,6 +52,181 @@ public sealed class TankFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task PoloQrRequiresSessionAndExplicitNonLoopbackDestination()
+    {
+        var path = $"/api/polo-qr/labels?ids={Guid.NewGuid():D}";
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync(path)).StatusCode);
+        await Login();
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await _client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync(path + "&format=preview")).StatusCode);
+
+        var order = await CreateOrder();
+        var localPath = $"/api/polo-qr/labels?ids={order:D}";
+        var sample = Assert.Single((await GetJson(localPath + "&format=preview")).EnumerateArray());
+        Assert.StartsWith("OP-TESTE-", sample.GetProperty("orderNumber").GetString());
+        Assert.Equal(JsonValueKind.Null, sample.GetProperty("image").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sample.GetProperty("url").ValueKind);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await _client.GetAsync(localPath + "&format=pdf")).StatusCode);
+        Assert.False((await GetJson("/api/polo-qr/orders")).GetProperty("configured").GetBoolean());
+
+        foreach (var url in new[] { "https://127.0.0.1:5090", "https://polo.localhost", "http://polo.example",
+                     "https://user@polo.example", "https://polo.example/other", "https://polo.example/?token=test" })
+        {
+            var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+                { ["PoloQr:PublicBaseUrl"] = url }).Build();
+            Assert.Null(PoloQrLabels.BaseUri(config));
+        }
+    }
+
+    [Fact]
+    public async Task PoloQrValidatesBatchesAndReprintsStableLinksForReleasedAndCompletedOrders()
+    {
+        using var app = new TestApp(poloQrPublicBaseUrl: "https://polo.example");
+        using var client = app.CreateClient();
+        async Task SignIn(HttpClient browser, string username)
+        {
+            using var response = await browser.PostAsJsonAsync("/api/auth/login", new { username, password = TestApp.Password });
+            response.EnsureSuccessStatusCode();
+            browser.DefaultRequestHeaders.Add("X-TankFlow-Session",
+                (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        }
+
+        await SignIn(client, "teste");
+        async Task<Guid> Create(string number)
+        {
+            using var response = await client.PostAsJsonAsync("/api/production-orders", new
+            {
+                orderNumber = number, productId = Guid.NewGuid(), productCode = "QR",
+                productDescription = "Tanque de teste", quantity = 1, customerName = "Cliente não vai no QR"
+            });
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        }
+
+        var active = await Create("OP-QR-ATIVA");
+        var complete = await Create("OP-QR-CONCLUÍDA");
+        (await client.PostAsJsonAsync($"/api/production-orders/{active}/release", new { })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/custom-records/order-process",
+            new { id = Guid.NewGuid(), parentId = complete, status = "Concluído", approval = "Aprovado" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync($"/api/production-orders/{complete}/complete", new { })).EnsureSuccessStatusCode();
+
+        using var reader = app.CreateClient();
+        await SignIn(reader, "consulta");
+        const string labels = "/api/polo-qr/labels?ids=";
+        var found = await reader.GetFromJsonAsync<JsonElement>("/api/polo-qr/orders?q=OP-QR-");
+        Assert.Equal(new[] { "Released", "Completed" },
+            found.GetProperty("orders").EnumerateArray().Select(o => o.GetProperty("status").GetString()));
+        Assert.Empty((await reader.GetFromJsonAsync<JsonElement>("/api/polo-qr/orders?q=%25")).GetProperty("orders").EnumerateArray());
+        Assert.Equal(HttpStatusCode.BadRequest, (await reader.GetAsync(labels + "bad")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await reader.GetAsync(labels + string.Join(',', Enumerable.Repeat(active, 21)))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await reader.GetAsync(labels + active + "," + Guid.NewGuid())).StatusCode);
+
+        using var preview = await reader.GetAsync(labels + active + "," + active + "," + complete);
+        preview.EnsureSuccessStatusCode();
+        Assert.True(preview.Headers.CacheControl?.NoStore);
+        var batch = await preview.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(2, batch.GetArrayLength());
+        Assert.Equal($"https://polo.example/qr/op/{active:D}", batch[0].GetProperty("url").GetString());
+        Assert.Equal($"https://polo.example/qr/op/{complete:D}", batch[1].GetProperty("url").GetString());
+        var again = await reader.GetFromJsonAsync<JsonElement>(labels + active);
+        Assert.Equal(batch[0].GetProperty("image").GetString(), again[0].GetProperty("image").GetString());
+
+        using var pdfResponse = await reader.GetAsync(labels + active + "," + complete + "&format=pdf");
+        pdfResponse.EnsureSuccessStatusCode();
+        Assert.Equal("application/pdf", pdfResponse.Content.Headers.ContentType?.MediaType);
+        using var pdf = PdfReader.Open(new MemoryStream(await pdfResponse.Content.ReadAsByteArrayAsync()));
+        Assert.Equal(1, pdf.PageCount);
+    }
+
+    [Fact]
+    public async Task PoloQrDistinguishesMatchingTagsAndRespectsArchiveAndRestore()
+    {
+        using var app = new TestApp(poloQrPublicBaseUrl: "https://polo.example");
+        using var client = app.CreateClient();
+        const string assets = "/api/polo-qr/assets/";
+        string Labels(string type, Guid id) => $"/api/polo-qr/labels?type={type}&ids={id:D}";
+        var records = new[] { "machine-maintenance", "calibration-equipment", "equipment-calibration" }
+            .ToDictionary(type => type, _ => Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await client.GetAsync(assets + $"machine-maintenance/{records["machine-maintenance"]:D}")).StatusCode);
+
+        using var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "teste", password = TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        client.DefaultRequestHeaders.Add("X-TankFlow-Session",
+            (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        foreach (var (type, id) in records)
+        {
+            using var created = await client.PostAsJsonAsync("/api/custom-records/" + type, new
+            {
+                id, parentId = type, tag = "TAG-COMUM", categoryName = "Instrumentos",
+                calibrationDate = "2026-01-08", validityDate = "2027-01-08"
+            });
+            created.EnsureSuccessStatusCode();
+
+            var listing = await client.GetFromJsonAsync<JsonElement>(assets + type + "?q=tag-comum");
+            Assert.Equal(id, Assert.Single(listing.GetProperty("assets").EnumerateArray()).GetProperty("id").GetGuid());
+            var label = Assert.Single((await client.GetFromJsonAsync<JsonElement>(Labels(type, id))).EnumerateArray());
+            Assert.Equal($"https://polo.example/qr/{type}/{id:D}", label.GetProperty("url").GetString());
+            Assert.Equal("TAG-COMUM", label.GetProperty("orderNumber").GetString());
+            using var pdf = await client.GetAsync(Labels(type, id) + "&format=pdf");
+            pdf.EnsureSuccessStatusCode();
+            Assert.Equal("application/pdf", pdf.Content.Headers.ContentType?.MediaType);
+        }
+
+        var instrument = records["equipment-calibration"];
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(assets + $"machine-maintenance/{instrument:D}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Labels("procedure", instrument))).StatusCode);
+
+        var path = assets + $"equipment-calibration/{instrument:D}";
+        var detail = await client.GetFromJsonAsync<JsonElement>(path);
+        Assert.Equal("2027-01-08", detail.GetProperty("asset").GetProperty("validityDate").GetString());
+        var originalImage = (await client.GetFromJsonAsync<JsonElement>(Labels("equipment-calibration", instrument)))[0]
+            .GetProperty("image").GetString();
+        var archiveId = Guid.NewGuid();
+        using var archived = await client.PostAsJsonAsync("/api/custom-records/equipment-archive",
+            new { id = archiveId, parentId = "equipment-calibration", originalId = instrument, originalType = "equipment-calibration" });
+        archived.EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Labels("equipment-calibration", instrument))).StatusCode);
+        var hidden = await client.GetFromJsonAsync<JsonElement>(assets + "equipment-calibration?q=TAG-COMUM");
+        Assert.Empty(hidden.GetProperty("assets").EnumerateArray());
+
+        (await client.DeleteAsync($"/api/custom-records/equipment-archive/{archiveId:D}")).EnsureSuccessStatusCode();
+        (await client.GetAsync(path)).EnsureSuccessStatusCode();
+        Assert.Equal(originalImage, (await client.GetFromJsonAsync<JsonElement>(Labels("equipment-calibration", instrument)))[0]
+            .GetProperty("image").GetString());
+    }
+
+    [Fact]
+    public async Task PlanningChangesPreserveOtherMetadataAndRequireAnEditableOrder()
+    {
+        await Login();
+        var id = await CreateOrder();
+        await Post("/api/custom-records/order-meta", new { id = Guid.NewGuid(), parentId = id, projectWork = "PRL", retained = "valor existente" });
+        var path = $"/api/production-orders/{id}/planning";
+        var update = new { dateStart = "2026-11-10", dateEnd = "2026-11-20", purchaseOrder = "OC-123", responsible = "Responsável" };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PatchAsJsonAsync(path, new { dateStart = "2026-11-20", dateEnd = "2026-11-10" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PatchAsJsonAsync(path, update)).StatusCode);
+        var meta = (await GetJson($"/api/production-orders/{id}")).GetProperty("customMetadata");
+        Assert.Equal("PRL", meta.GetProperty("projectWork").GetString());
+        Assert.Equal("valor existente", meta.GetProperty("retained").GetString());
+        Assert.Equal("2026-11-20", meta.GetProperty("dateEnd").GetString());
+        Assert.Equal("OC-123", meta.GetProperty("purchaseOrder").GetString());
+
+        using var readonlyClient = _app.CreateClient();
+        var login = await readonlyClient.PostAsJsonAsync("/api/auth/login", new { username = "consulta", password = TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        readonlyClient.DefaultRequestHeaders.Add("X-TankFlow-Session", (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await readonlyClient.PatchAsJsonAsync(path, update)).StatusCode);
+
+        await Post("/api/custom-records/order-process", new { id = Guid.NewGuid(), parentId = id, status = "Concluído", approval = "Aprovado" });
+        await Post($"/api/production-orders/{id}/complete");
+        Assert.Equal(HttpStatusCode.Conflict, (await _client.PatchAsJsonAsync(path, update)).StatusCode);
+        await Post($"/api/production-orders/{id}/reopen");
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PatchAsJsonAsync(path, update)).StatusCode);
+    }
+
+    [Fact]
     public async Task OrderDetailsWorkWithAndWithoutMetadata()
     {
         await Login();
@@ -1073,13 +1248,15 @@ public sealed class TankFlowTests : IDisposable
         public const string Password = "senha-sintetica-para-testes";
         private readonly string _folder;
         private readonly bool _development;
+        private readonly string? _poloQrPublicBaseUrl;
         public string Folder => _folder;
         public bool KeepFiles { get; set; }
         public FaultingFileAccess FileAccess { get; } = new();
-        public TestApp(string? folder = null, bool development = false)
+        public TestApp(string? folder = null, bool development = false, string? poloQrPublicBaseUrl = null)
         {
             _folder = folder ?? Path.Combine(Path.GetTempPath(), "tankflow-test-" + Guid.NewGuid().ToString("N"));
             _development = development;
+            _poloQrPublicBaseUrl = poloQrPublicBaseUrl;
         }
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -1092,6 +1269,7 @@ public sealed class TankFlowTests : IDisposable
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Database:Provider"] = "Sqlite", ["Database:Sqlite"] = $"Data Source={Path.Combine(_folder, "test.db")}",
+                ["PoloQr:PublicBaseUrl"] = _poloQrPublicBaseUrl,
                 ["Backup:DailyEnabled"] = "false", ["Auth:Users:0:Username"] = "teste", ["Auth:Users:0:Password"] = encodedPassword,
                 ["Auth:Users:0:Role"] = "Admin",
                 ["Auth:Users:1:Username"] = "consulta", ["Auth:Users:1:Password"] = encodedPassword,

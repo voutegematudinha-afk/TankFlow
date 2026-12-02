@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <base href="/" />
+  <script src="/js/theme.js?v=0.4.7"></script>
+  <link rel="icon" href="/icon-192.png?v=0.4.7" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css?v=0.4.4" />
+  <link rel="stylesheet" href="styles.css?v=0.4.7" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -13,6 +16,7 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
 </head>
 <body>
+  <button type="button" class="btn" id="themeToggle">Tema claro</button>
   <div class="app">
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -30,6 +34,7 @@
         <button class="nav-btn" data-view="pendencias">Central de pendências</button>
         <button class="nav-btn" data-view="operator">Operador</button>
         <button class="nav-btn" data-view="orders">Ordens de Produção</button>
+        <button class="nav-btn" data-view="qr" type="button">POLO QR</button>
         <button class="nav-btn" data-view="completed">OPs Concluídas</button>
         <button class="nav-btn" data-view="opimage">Painel de OPs</button>
         <button class="nav-btn" data-view="atrasadas">Relatório de atrasos</button>
@@ -51,7 +56,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.4</button>
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.7</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -72,7 +77,7 @@
           <input id="backupRestoreFile" class="admin-only" type="file" accept=".zip,.db" style="display:none" onchange="restoreBackupFile(this)">
           <button class="btn primary" type="button" onclick="refreshAll()">Atualizar</button>
           <button class="btn" type="button" id="btnChangePassword" onclick="openChangePassword()">Alterar senha</button>
-          <button class="btn" type="button" onclick="logoutTankFlow()">Sair</button>
+          <button class="btn" id="logoutButton" type="button" onclick="logoutTankFlow()">Sair</button>
         </div>
       </header>
       <div id="readonlyBanner" class="readonly-banner">Modo somente leitura — alterações e exclusões estão bloqueadas.</div>
@@ -209,6 +214,35 @@
       </section>
 
       <!-- COMPLETED OP DOCUMENT ARCHIVES -->
+      <section id="view-qr" class="view">
+        <div id="qrRecord" class="panel hidden" aria-live="polite"></div>
+        <div id="qrCentral" class="panel">
+          <h2>Etiquetas de identificação</h2>
+          <p class="muted">Escolha um cadastro. Para reimprimir a mesma identificação, gere novamente a etiqueta.</p>
+          <p id="qrConfig" role="status"></p>
+          <form id="qrSearch" class="toolbar-filters">
+            <select id="qrType" aria-label="Cadastro para etiquetar">
+              <option value="op">Ordens de Produção</option>
+              <option value="machine-maintenance">Máquinas de manutenção</option>
+              <option value="calibration-equipment">Máquinas de solda</option>
+              <option value="equipment-calibration">Equipamentos e instrumentos de calibração</option>
+            </select>
+            <input type="search" id="qrQuery" aria-label="Número da OP, TAG ou descrição" placeholder="Número da OP ou descrição" maxlength="100" />
+            <button class="btn" type="submit">Buscar</button>
+          </form>
+          <div id="qrResults" aria-live="polite"></div>
+          <div class="toolbar qr-actions">
+            <span id="qrSelected" aria-live="polite">0 de 20 registros selecionados</span>
+            <button class="btn" id="qrClear" type="button">Limpar seleção</button>
+            <button class="btn" id="qrGenerate" type="button" disabled>Gerar prévia</button>
+            <button class="btn" id="qrPrint" type="button" disabled>Imprimir</button>
+            <button class="btn" id="qrPdf" type="button" disabled>Baixar PDF</button>
+          </div>
+          <p id="qrFeedback" role="status"></p>
+          <div id="qrPreview" aria-label="Prévia de etiquetas"></div>
+        </div>
+      </section>
+
       <section id="view-completed" class="view">
         <div class="panel"><h3>OPs com documentos arquivados</h3><p class="muted">Arquivamentos cumulativos por categoria. Reabrir mantém os documentos anteriores.</p><div id="completedOrdersList" class="list"></div></div>
       </section>
@@ -458,11 +492,12 @@
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/factory-overview.js?v=0.4.4"></script>
-  <script src="js/app.main.js?v=0.4.4"></script>
+  <script src="js/factory-overview.js?v=0.4.7"></script>
+  <script src="js/polo-qr.js?v=0.4.7"></script>
+  <script src="js/app.main.js?v=0.4.7"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
-  <script src="js/search.js?v=0.4.4"></script>
+  <script src="js/search.js?v=0.4.7"></script>
   <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
 
   <script>

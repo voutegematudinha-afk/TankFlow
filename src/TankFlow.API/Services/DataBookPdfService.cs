@@ -11,6 +11,7 @@ namespace TankFlow.API.Services;
 public static class DataBookPdfService
 {
     static DataBookPdfService() => GlobalFontSettings.FontResolver = new EmbeddedFontResolver();
+    internal static void EnsureFontResolver() { /* Run the shared font initialization before creating a label. */ }
 
     public static byte[] Generate(DataBook dataBook)
     {

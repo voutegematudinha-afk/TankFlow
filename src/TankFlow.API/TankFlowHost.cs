@@ -243,6 +243,7 @@ public static class TankFlowHost
         // Endpoints organizados em TankFlow.API/Endpoints
         app.MapTankFlowEndpoints(tankFlowSessions, dataBookProtector);
         app.MapTankFlowBackupEndpoints(tankFlowSessions);
+        app.MapPoloQrEndpoints();
 
         return app;
     }

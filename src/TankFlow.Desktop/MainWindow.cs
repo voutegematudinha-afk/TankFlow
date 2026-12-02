@@ -15,6 +15,7 @@ internal sealed class MainWindow : Form
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TankFlow");
     private readonly CancellationTokenSource _cancel = new();
     private readonly WebView2 _view = new() { Dock = DockStyle.Fill, Visible = false };
+    private readonly Label _startupStatus = new() { TextAlign = ContentAlignment.MiddleCenter, Dock = DockStyle.Top, Height = 44 };
     private Task? _startup;
     private WebApplication? _app;
     private FileStream? _dataLock;
@@ -29,7 +30,25 @@ internal sealed class MainWindow : Form
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(800, 550);
         Size = new Size(1200, 800);
-        Controls.Add(new Label { Text = "Iniciando o TankFlow…", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter });
+        var ink = Color.FromArgb(16, 27, 43);
+        var accent = Color.FromArgb(240, 120, 36);
+        BackColor = ink;
+        var splash = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 3, BackColor = ink };
+        splash.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        splash.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+        splash.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+        splash.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        splash.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        splash.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        var center = new Panel { Dock = DockStyle.Fill, Height = 210, Padding = new Padding(18) };
+        center.Controls.Add(new ProgressBar { Dock = DockStyle.Bottom, Height = 7, Style = ProgressBarStyle.Marquee, MarqueeAnimationSpeed = 30 });
+        _startupStatus.ForeColor = Color.Gainsboro;
+        _startupStatus.Text = "Preparando a interface…";
+        center.Controls.Add(_startupStatus);
+        center.Controls.Add(new Label { Text = "POLO  /  TankFlow", Dock = DockStyle.Top, Height = 70, Font = new Font("Segoe UI", 26, FontStyle.Bold), ForeColor = accent, TextAlign = ContentAlignment.MiddleCenter });
+        center.Controls.Add(new Label { Text = $"Versão {_version}", Dock = DockStyle.Bottom, Height = 32, ForeColor = Color.Gainsboro, TextAlign = ContentAlignment.MiddleCenter });
+        splash.Controls.Add(center, 1, 1);
+        Controls.Add(splash);
         Controls.Add(_view);
         Shown += (_, _) => _startup = StartAsync();
         FormClosing += CloseAsync;
@@ -65,7 +84,9 @@ internal sealed class MainWindow : Form
                 if (!File.Exists(Path.Combine(webRoot, "index.html")))
                     throw new FileNotFoundException("A interface do TankFlow não foi instalada.");
                 var builder = DesktopInstallation.CreateBuilder(data, webRoot, LocalPort);
+                _startupStatus.Text = "Conferindo a instalação e o backup…";
                 await DesktopInstallation.BackupBeforeUpdateAsync(builder, _version);
+                _startupStatus.Text = "Abrindo o banco e iniciando o serviço…";
                 _app = await TankFlowHost.BuildAsync(builder);
                 await _app.StartAsync(_cancel.Token);
                 await DesktopInstallation.RecordInstalledVersionAsync(data, _version);
@@ -91,12 +112,20 @@ internal sealed class MainWindow : Form
             web.DownloadStarting += (_, e) => ChooseDownloadDestination(e, ui);
             web.NavigationCompleted += (_, e) =>
             {
+                if (e.IsSuccess && !_closing)
+                {
+                    _view.Visible = true;
+                    _view.BringToFront();
+                }
                 if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled && !_closing)
+                {
+                    _startupStatus.Text = "Falha na conexão. Verifique o endereço e reabra o TankFlow.";
                     MessageBox.Show(this, "Não foi possível carregar o TankFlow. Confira se o servidor está ligado e se o endereço está correto.",
                         "TankFlow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    if (!_view.Visible) BeginInvoke((Action)Close);
+                }
             };
-            _view.Visible = true;
-            _view.BringToFront();
+            _startupStatus.Text = "Carregando o TankFlow…";
             web.Navigate(address.AbsoluteUri);
         }
         catch (OperationCanceledException) when (_cancel.IsCancellationRequested) { }
