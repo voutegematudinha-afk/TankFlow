@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using TankFlow.API.Services;
@@ -143,6 +144,8 @@ public static class TankFlowBackupEndpoints
         cmd.Parameters.AddWithValue("$at", DateTime.UtcNow.ToString("O"));
         await cmd.ExecuteNonQueryAsync();
     }
+    internal sealed record BackupSettings(string? DailyAt, string? MirrorFolder);
+
     public static void MapTankFlowBackupEndpoints(this WebApplication app, ConcurrentDictionary<string, (string Username, string Role, DateTime ExpiresAt)> sessions)
     {
         app.MapGet("/api/system/status", async (HttpContext ctx, TankFlow.Infrastructure.Persistence.TankFlowDbContext db,
@@ -168,6 +171,46 @@ public static class TankFlowBackupEndpoints
                 lastBackupFailure = daily.LastFailedAt
             });
         });
+        app.MapGet("/api/admin/backup-settings", (HttpContext ctx, IConfiguration config) =>
+        {
+            if (!IsAdmin(ctx, sessions, out _)) return Results.StatusCode(403);
+            ctx.Response.Headers.CacheControl = "no-store";
+            return Results.Ok(new { dailyAt = config["Backup:DailyAt"] ?? "", mirrorFolder = config["Backup:MirrorFolder"] ?? "" });
+        });
+        app.MapPut("/api/admin/backup-settings", async (HttpContext ctx, BackupSettings settings, IConfiguration config, IWebHostEnvironment env) =>
+        {
+            if (!IsAdmin(ctx, sessions, out _)) return Results.StatusCode(403);
+            var time = settings.DailyAt?.Trim() ?? "";
+            var folder = settings.MirrorFolder?.Trim() ?? "";
+            if (time.Length > 0 && !TimeOnly.TryParseExact(time, "HH:mm", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out _))
+                return Results.BadRequest(new { message = "Informe o horário no formato HH:mm." });
+            if (folder.Length > 1000 || (folder.Length > 0 && (!Path.IsPathFullyQualified(folder) || !Directory.Exists(folder))))
+                return Results.BadRequest(new { message = "Informe o caminho completo de uma pasta existente no computador do servidor." });
+            var path = Path.Combine(env.ContentRootPath, "appsettings.json");
+            if (!File.Exists(path))
+                return Results.Conflict(new { message = "Arquivo de configuração não encontrado. Peça suporte ao administrador do servidor." });
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                var root = JsonNode.Parse(await File.ReadAllTextAsync(path, ctx.RequestAborted)) as JsonObject
+                    ?? throw new JsonException("Configuração inválida.");
+                var backup = root["Backup"] as JsonObject ?? new JsonObject();
+                backup["DailyAt"] = time;
+                backup["MirrorFolder"] = folder;
+                root["Backup"] = backup;
+                await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    await JsonSerializer.SerializeAsync(stream, root, new JsonSerializerOptions { WriteIndented = true }, ctx.RequestAborted);
+                    stream.Flush(true);
+                }
+                File.Move(temporary, path, true);
+                if (config is IConfigurationRoot configRoot) configRoot.Reload();
+                return Results.Ok(new { dailyAt = config["Backup:DailyAt"] ?? "", mirrorFolder = config["Backup:MirrorFolder"] ?? "" });
+            }
+            finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        });
+
         app.MapGet("/api/backup/download/{name}", (string name, HttpContext ctx, IWebHostEnvironment env, IConfiguration config) =>
         {
             if (!IsAdmin(ctx, sessions, out _)) return (IResult)Results.Json(new { message = "Acesso restrito ao Admin." }, statusCode: 403);

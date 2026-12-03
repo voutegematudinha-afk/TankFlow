@@ -2,18 +2,18 @@
 <html lang="pt-BR">
 <head>
   <base href="/" />
-  <script src="/js/theme.js?v=0.4.8"></script>
-  <link rel="icon" href="/icon-192.png?v=0.4.8" />
+  <script src="/js/theme.js?v=0.4.9"></script>
+  <link rel="icon" href="/icon-192.png?v=0.4.9" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css?v=0.4.8" />
+  <link rel="stylesheet" href="styles.css?v=0.4.9" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="TankFlow" />
-  <link rel="apple-touch-icon" href="/icon-192.png?v=0.4.8" />
+  <link rel="apple-touch-icon" href="/icon-192.png?v=0.4.9" />
 </head>
 <body>
   <div class="app">
@@ -55,7 +55,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.8</button>
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.9</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -102,6 +102,14 @@
           <h3>POLO TankFlow · Diagnóstico</h3>
           <div id="factorySystemStatus" aria-live="polite"></div>
           <div class="toolbar"><button type="button" class="btn" onclick="factoryOverview.status()">Verificar novamente</button></div>
+          <form id="backupSettings" class="admin-only hidden">
+            <h3>Backup automático</h3>
+            <p class="muted">O backup roda com o TankFlow aberto. A cópia externa usa uma pasta já existente no computador do servidor.</p>
+            <div class="form-group"><label for="backupDailyAt">Horário diário</label><input type="time" id="backupDailyAt" /></div>
+            <div class="form-group"><label for="backupMirrorFolder">Pasta para segunda cópia</label><input type="text" id="backupMirrorFolder" maxlength="1000" placeholder="Caminho completo da pasta (opcional)" /></div>
+            <p id="backupSettingsMessage" role="status"></p>
+            <button type="submit" class="btn primary">Salvar configuração</button>
+          </form>
         </div>
         <div class="panel">
           <h3>O que mudou na versão 0.4.0</h3>
@@ -395,7 +403,7 @@
                 <option value="PRL">PRL</option>
               </select>
               <button class="btn primary" type="button" onclick="loadLaborReport()">Atualizar relatório</button>
-              <button class="btn" type="button" onclick="exportLaborCsv()">Exportar CSV</button>
+              <button class="btn" id="laborExport" type="button" onclick="exportLaborCsv()" disabled>Exportar CSV</button>
             </div>
           </div>
         </div>
@@ -499,12 +507,12 @@
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/factory-overview.js?v=0.4.8"></script>
-  <script src="js/polo-qr.js?v=0.4.8"></script>
-  <script src="js/app.main.js?v=0.4.8"></script>
+  <script src="js/factory-overview.js?v=0.4.9"></script>
+  <script src="js/polo-qr.js?v=0.4.9"></script>
+  <script src="js/app.main.js?v=0.4.9"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
-  <script src="js/search.js?v=0.4.8"></script>
+  <script src="js/search.js?v=0.4.9"></script>
   <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
 
   <script>

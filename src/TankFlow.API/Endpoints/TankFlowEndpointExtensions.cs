@@ -29,7 +29,7 @@ namespace TankFlow.API.Endpoints;
 public static class TankFlowEndpointExtensions
 {
     private const int PasswordIterations = 210000;
-    internal sealed record OrderSchedulePatch(DateOnly DateStart, DateOnly DateEnd, string? PurchaseOrder, string? Responsible);
+    internal sealed record OrderSchedulePatch(DateOnly DateStart, DateOnly DateEnd, string? PurchaseOrder, string? Responsible, string? CustomerName = null, string? ProductDescription = null);
     public sealed record ProductionOrderPlan(DateOnly DateStart, DateOnly DateEnd, string? PurchaseOrder, string? Responsible, string ProjectWork);
     public sealed record ProductionOrderCreateRequest(string OrderNumber, Guid ProductId, string ProductCode,
         string ProductDescription, int Quantity, string? CustomerName = null, ProductionOrderPlan? Plan = null);
@@ -720,14 +720,16 @@ app.MapGet("/api/production-orders", async (IApplicationDbContext db) =>
     return Results.Ok(rows);
 });
 
-app.MapPatch("/api/production-orders/{id:guid}/planning", async (Guid id, OrderSchedulePatch input, TankFlowDbContext db, CancellationToken ct) =>
+app.MapPatch("/api/production-orders/{id:guid}/planning", async (Guid id, OrderSchedulePatch input, TankFlowDbContext db, HttpContext context, CancellationToken ct) =>
 {
     if (input.DateStart == default || input.DateEnd < input.DateStart ||
-        input.PurchaseOrder?.Length > 100 || input.Responsible?.Length > 100)
+        input.PurchaseOrder?.Length > 100 || input.Responsible?.Length > 100 ||
+        input.CustomerName?.Length > 200 || input.ProductDescription?.Length > 200 ||
+        (input.ProductDescription is not null && string.IsNullOrWhiteSpace(input.ProductDescription)))
         return Results.BadRequest(new { message = "Confira as datas e use até 100 caracteres na OC e no responsável." });
 
     await using var transaction = await db.Database.BeginTransactionAsync(ct);
-    var order = await db.ProductionOrders.Where(o => o.Id == id).Select(o => new { o.Status }).FirstOrDefaultAsync(ct);
+    var order = await db.ProductionOrders.FirstOrDefaultAsync(o => o.Id == id, ct);
     if (order is null) return Results.NotFound();
     if (order.Status is ProductionOrderStatus.Completed or ProductionOrderStatus.Cancelled)
         return Results.Conflict(new { message = "OP concluída ou cancelada: o planejamento não pode ser editado." });
@@ -758,6 +760,24 @@ app.MapPatch("/api/production-orders/{id:guid}/planning", async (Guid id, OrderS
             payload = JsonNode.Parse(reader.GetString(1))!.AsObject();
         }
     }
+    var changes = new List<string>();
+    void Change(string name, string? before, string? after)
+    {
+        if (after is not null && !string.Equals(before ?? "", after.Trim(), StringComparison.Ordinal))
+            changes.Add($"{name}: {before ?? ""} → {after.Trim()}");
+    }
+    Change("Cliente", order.CustomerName, input.CustomerName);
+    Change("Descrição", order.ProductDescription, input.ProductDescription);
+    Change("Início previsto", payload["dateStart"]?.GetValue<string>(), input.DateStart.ToString("yyyy-MM-dd"));
+    Change("Fim previsto", payload["dateEnd"]?.GetValue<string>(), input.DateEnd.ToString("yyyy-MM-dd"));
+    Change("Ordem de compra", payload["purchaseOrder"]?.GetValue<string>(), input.PurchaseOrder);
+    Change("Responsável", payload["responsible"]?.GetValue<string>(), input.Responsible);
+    if (input.CustomerName is not null || input.ProductDescription is not null)
+    {
+        order.UpdateDescription(input.CustomerName, input.ProductDescription,
+            context.Items["TankFlowSessionUsername"] as string ?? "unknown");
+        await db.SaveChangesAsync(ct);
+    }
     payload["id"] = metaId;
     payload["parentId"] = parent;
     payload["dateStart"] = input.DateStart.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
@@ -768,6 +788,15 @@ app.MapPatch("/api/production-orders/{id:guid}/planning", async (Guid id, OrderS
     var at = DateTime.UtcNow.ToString("O");
     await db.Database.ExecuteSqlInterpolatedAsync(
         $"INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES ({metaId},'order-meta',{parent},{json},{at}) ON CONFLICT(Id) DO UPDATE SET Payload=excluded.Payload, UpdatedAt=excluded.UpdatedAt", ct);
+    if (changes.Count > 0)
+    {
+        var auditId = Guid.NewGuid().ToString();
+        var audit = JsonSerializer.Serialize(new { id = auditId, parentId = parent, action = "planejamento_alterado",
+            detail = string.Join("; ", changes), user = context.Items["TankFlowSessionUsername"] as string ?? "unknown",
+            role = context.Items["TankFlowSessionRole"] as string ?? "", at });
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES ({auditId},'audit-log',{parent},{audit},{at})", ct);
+    }
     await transaction.CommitAsync(ct);
     return Results.NoContent();
 });

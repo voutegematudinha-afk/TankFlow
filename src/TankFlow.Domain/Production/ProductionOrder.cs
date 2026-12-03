@@ -60,6 +60,13 @@ public class ProductionOrder : AggregateRoot
         return order;
     }
 
+    public void UpdateDescription(string? customer, string? description, string user)
+    {
+        if (customer is not null) CustomerName = customer.Trim();
+        if (description is not null) ProductDescription = description.Trim();
+        SetModified(user);
+    }
+
     public void AddOperation(string sequence, string workCenterCode, string description, 
         decimal standardHours, bool requiresInspection = false, string? inspectionType = null)
     {

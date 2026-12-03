@@ -110,7 +110,7 @@ public static class TankFlowHost
             var changingUsers = HttpMethods.IsPost(context.Request.Method) && path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase)
                 || (HttpMethods.IsPost(context.Request.Method) && path.Equals("/api/auth/change-password", StringComparison.OrdinalIgnoreCase))
                 || ((HttpMethods.IsPost(context.Request.Method) || HttpMethods.IsPut(context.Request.Method) || HttpMethods.IsDelete(context.Request.Method))
-                    && path.StartsWithSegments("/api/admin/users"));
+                    && (path.StartsWithSegments("/api/admin/users") || path.Equals("/api/admin/backup-settings", StringComparison.OrdinalIgnoreCase)));
             if (!changingUsers) { await next(); return; }
             await UserConfigurationGate.WaitAsync(context.RequestAborted);
             try { await next(); }

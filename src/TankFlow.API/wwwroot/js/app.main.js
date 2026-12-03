@@ -399,7 +399,7 @@ const laborHtml=laborList.map(r=>{
   const delBtn=!isProcessReadOnly?('<button class="btn sm danger" onclick="deleteOrderLabor(\''+rid+'\',\''+id+'\')">Excluir</button>'):'';
   return '<div class="list-item"><strong>'+who+'</strong><span>'+role+' · '+hrs+' h'+rateTxt+costTxt+dayTxt+notesTxt+'</span>'+delBtn+'</div>';
 }).join('');
-const auditHtml=(auditRecords||[]).slice().sort((a,b)=>String(b.at||b.timestamp||'').localeCompare(String(a.at||a.timestamp||''))).map(a=>`<div class=\"list-item\"><strong>${escapeAssetText(a.action||a.Action||'Alteração')}</strong><span>${escapeAssetText(a.user||a.User||'Usuário')} · ${escapeAssetText(a.role||a.Role||'')} · ${formatDateTime(a.at||a.timestamp)}</span><small>${escapeAssetText(a.detail||a.Detail||a.method||'')}</small></div>`).join('');const dateStart=meta.dateStart||o.actualStartDate||o.plannedStartDate,dateEnd=meta.dateEnd||o.actualEndDate||o.plannedEndDate;el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px"><div><h3 style="color:var(--text);margin:0">${escapeAssetText(o.orderNumber||'OP')} — ${escapeAssetText(o.productDescription||o.productCode||'')}</h3><div class="toolbar factory-op-links">${!isClosed&&!['Completed','Cancelled'].includes(o.status)&&clientRoleCanWrite('/api/production-orders/'+o.id+'/planning','PATCH')?`<button type="button" class="btn sm" onclick="editOrderSchedule('${o.id}')">Editar planejamento</button>`:''}<button type="button" class="btn sm" onclick="openDataBookFromOverview('${o.id}')">Documentos Data Book</button><button type="button" class="btn sm" onclick="openOrderPendencias('${escapeAssetText(o.id)}')">Pendências desta OP</button></div><div style="color:var(--muted);margin-top:6px;font-size:13px">Cliente: ${o.customerName||'—'} · Status: ${badge(o.status)} · Obra: <span class="project-work-badge ${meta.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(meta.projectWork||'—')}</span><br>OC: ${meta.purchaseOrder||'—'} · Responsável: ${meta.responsible||'—'} · Início: ${datePt(dateStart)} · Fim: ${datePt(dateEnd)}${!meta.projectWork&&!isReadonly()?`<br><button class="btn sm" onclick="setOrderProjectWork('${o.id}')">Definir obra PRT/PRL</button>`:''}${o.holdReason&&o.holdReason!=='None'?` · Hold: <strong>${o.holdReason}</strong> — ${o.holdNotes||''}`:''}</div></div><div>${(!isClosed&&o.status!=='Completed'&&processes.length>0&&processes.every(p=>p.status==='Concluído'&&p.approval==='Aprovado'))?`<button class="btn sm primary" onclick="completeOrder('${o.id}')">Concluir OP e mover para concluídas</button>`:''}<button class="btn sm" onclick="closeOrderDetail()">Fechar</button></div></div><section class="panel"><h3>Processos realizados</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderProcess('${o.id}')">+ Adicionar processo</button>`:notStarted?`<span class="badge Draft">OP NÃO INICIADA · INICIE A OP PARA ADICIONAR PROCESSOS</span>`:`<span class="badge Completed">PROCESSOS BLOQUEADOS · SOMENTE LEITURA</span>`}<div class="list">${processHtml||'<small class="muted">Nenhum processo cadastrado nesta OP.</small>'}</div></section><section class="panel"><h3>Mão de obra · quem trabalhou</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderLabor('${o.id}')">+ Registrar horas</button>`:''}<div class="muted" style="margin:8px 0">Total apontado: <strong>${laborTotal} h</strong> · <strong>${(typeof formatBRL==='function'?formatBRL(laborCostTotal):('R$ '+Number(laborCostTotal||0).toFixed(2)))}</strong> · ${laborList.length} registro(s)</div><div class="list">${laborHtml||'<small class="muted">Nenhum apontamento de horas nesta OP.</small>'}</div></section><section class="panel"><h3>Materiais e rastreabilidade</h3>${clientRoleCanWrite('/api/custom-records/order-material','POST')&&!isProcessReadOnly?`<button class="btn sm primary" onclick="addMaterialToOrder('${o.id}')">+ Adicionar material</button>`:''}<div id="materials-${o.id}" class="list"></div></section><section class="panel"><h3>Checklist de Data Book</h3><div id="db-checklist-${o.id}" class="db-checklist-host"><small class="muted">Carregando checklist…</small></div></section><section class="panel"><h3>Histórico de alterações · Auditoria</h3><div class="list">${auditHtml||'<small class="muted">Nenhuma alteração registrada para esta OP.</small>'}</div></section>`;await renderOrderMaterials(id);try{if(typeof renderDataBookChecklist==='function')renderDataBookChecklist(o.id,'db-checklist-'+o.id);}catch(_){}el.scrollIntoView({behavior:'smooth'});}catch(e){toast('Erro ao carregar OP: '+e.message,false);}}
+const auditHtml=(auditRecords||[]).slice().sort((a,b)=>String(b.at||b.timestamp||'').localeCompare(String(a.at||a.timestamp||''))).map(a=>`<div class=\"list-item\"><strong>${escapeAssetText(a.action||a.Action||'Alteração')}</strong><span>${escapeAssetText(a.user||a.User||'Usuário')} · ${escapeAssetText(a.role||a.Role||'')} · ${formatDateTime(a.at||a.timestamp)}</span><small>${escapeAssetText(a.detail||a.Detail||a.method||'')}</small></div>`).join('');const dateStart=meta.dateStart||o.actualStartDate||o.plannedStartDate,dateEnd=meta.dateEnd||o.actualEndDate||o.plannedEndDate;el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px"><div><h3 style="color:var(--text);margin:0">${escapeAssetText(o.orderNumber||'OP')} — ${escapeAssetText(o.productDescription||o.productCode||'')}</h3><div class="toolbar factory-op-links">${!isClosed&&!['Completed','Cancelled'].includes(o.status)&&clientRoleCanWrite('/api/production-orders/'+o.id+'/planning','PATCH')?`<button type="button" class="btn sm" onclick="editOrderSchedule('${o.id}')">Editar OP</button>`:''}<button type="button" class="btn sm" onclick="openDataBookFromOverview('${o.id}')">Documentos Data Book</button><button type="button" class="btn sm" onclick="openOrderPendencias('${escapeAssetText(o.id)}')">Pendências desta OP</button></div><div style="color:var(--muted);margin-top:6px;font-size:13px">Cliente: ${o.customerName||'—'} · Status: ${badge(o.status)} · Obra: <span class="project-work-badge ${meta.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(meta.projectWork||'—')}</span><br>OC: ${meta.purchaseOrder||'—'} · Responsável: ${meta.responsible||'—'} · Início: ${datePt(dateStart)} · Fim: ${datePt(dateEnd)}${!meta.projectWork&&!isReadonly()?`<br><button class="btn sm" onclick="setOrderProjectWork('${o.id}')">Definir obra PRT/PRL</button>`:''}${o.holdReason&&o.holdReason!=='None'?` · Hold: <strong>${o.holdReason}</strong> — ${o.holdNotes||''}`:''}</div></div><div>${(!isClosed&&o.status!=='Completed'&&processes.length>0&&processes.every(p=>p.status==='Concluído'&&p.approval==='Aprovado'))?`<button class="btn sm primary" onclick="completeOrder('${o.id}')">Concluir OP e mover para concluídas</button>`:''}<button class="btn sm" onclick="closeOrderDetail()">Fechar</button></div></div><section class="panel"><h3>Processos realizados</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderProcess('${o.id}')">+ Adicionar processo</button>`:notStarted?`<span class="badge Draft">OP NÃO INICIADA · INICIE A OP PARA ADICIONAR PROCESSOS</span>`:`<span class="badge Completed">PROCESSOS BLOQUEADOS · SOMENTE LEITURA</span>`}<div class="list">${processHtml||'<small class="muted">Nenhum processo cadastrado nesta OP.</small>'}</div></section><section class="panel"><h3>Mão de obra · quem trabalhou</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderLabor('${o.id}')">+ Registrar horas</button>`:''}<div class="muted" style="margin:8px 0">Total apontado: <strong>${laborTotal} h</strong> · <strong>${(typeof formatBRL==='function'?formatBRL(laborCostTotal):('R$ '+Number(laborCostTotal||0).toFixed(2)))}</strong> · ${laborList.length} registro(s)</div><div class="list">${laborHtml||'<small class="muted">Nenhum apontamento de horas nesta OP.</small>'}</div></section><section class="panel"><h3>Materiais e rastreabilidade</h3>${clientRoleCanWrite('/api/custom-records/order-material','POST')&&!isProcessReadOnly?`<button class="btn sm primary" onclick="addMaterialToOrder('${o.id}')">+ Adicionar material</button>`:''}<div id="materials-${o.id}" class="list"></div></section><section class="panel"><h3>Checklist de Data Book</h3><div id="db-checklist-${o.id}" class="db-checklist-host"><small class="muted">Carregando checklist…</small></div></section><section class="panel"><h3>Histórico de alterações · Auditoria</h3><div class="list">${auditHtml||'<small class="muted">Nenhuma alteração registrada para esta OP.</small>'}</div></section>`;await renderOrderMaterials(id);try{if(typeof renderDataBookChecklist==='function')renderDataBookChecklist(o.id,'db-checklist-'+o.id);}catch(_){}el.scrollIntoView({behavior:'smooth'});}catch(e){toast('Erro ao carregar OP: '+e.message,false);}}
 async function addOrderProcess(orderId){document.getElementById('modalContent').innerHTML=`<h2>Adicionar processo</h2><div class="form-group"><label>Nome do processo</label><input id="proc-name" placeholder="Ex.: corte, montagem, soldagem" /></div><div class="form-group"><label>Descrição / observações</label><input id="proc-desc" /></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="submitOrderProcess('${orderId}')">Salvar</button></div>`;document.getElementById('modal').classList.remove('hidden');}
 async function submitOrderProcess(orderId){const processName=document.getElementById('proc-name')?.value?.trim();if(!processName){toast('Informe o nome do processo',false);return;}const description=document.getElementById('proc-desc')?.value||'';try{setLoading(true);await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:orderId,processName,description,status:'Pendente',approval:'Não aprovado',createdAt:new Date().toISOString()})});closeModal();toast('Processo adicionado');showOrder(orderId);logAudit('processo_adicionado',orderId,processName);}catch(e){toast(e.message,false);}finally{setLoading(false);}}
 async function updateOrderProcess(recordId,orderId,action){try{const records=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(orderId));const p=records.find(x=>x.id===recordId);if(!p)return;const now=new Date().toISOString();const update={...p,status:action==='completed'?'Concluído':p.status,approval:action==='approved'?'Aprovado':p.approval,startedAt:action==='started'?(p.startedAt||now):p.startedAt,endedAt:action==='completed'?now:p.endedAt,updatedAt:now};await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify(update)});toast(action==='started'?'Processo iniciado':action==='completed'?'Processo concluído':'Processo aprovado');showOrder(orderId);}catch(e){toast(e.message,false);}}
@@ -435,7 +435,9 @@ async function editOrderSchedule(id) {
     const meta=order.customMetadata||{};
     const field=(key,label,value,type='text')=>`<div class="form-group"><label for="schedule-${key}">${label}</label><input id="schedule-${key}" type="${type}" value="${escapeAssetText(value||'')}" ${type==='date'?'required':'maxlength="100"'} /></div>`;
     const host=document.getElementById('modalContent');
-    host.innerHTML=`<h2>Editar planejamento</h2><p class="muted">As datas planejadas não alteram os apontamentos reais da OP.</p><form id="orderScheduleForm">
+    host.innerHTML=`<h2>Editar OP e planejamento</h2><p class="muted">As datas planejadas não alteram os apontamentos reais da OP.</p><form id="orderScheduleForm">
+      ${field('customer','Cliente',order.customerName)}
+      ${field('description','Descrição do produto',order.productDescription)}
       ${field('start','Início previsto',(meta.dateStart||order.plannedStartDate||'').slice(0,10),'date')}
       ${field('end','Fim previsto',(meta.dateEnd||order.plannedEndDate||'').slice(0,10),'date')}
       ${field('po','Ordem de compra',meta.purchaseOrder)}
@@ -444,6 +446,9 @@ async function editOrderSchedule(id) {
       <button class="btn" type="button" onclick="closeModal()">Cancelar</button>
       <button class="btn primary" type="submit">Salvar planejamento</button></div></form>`;
     document.getElementById('modal').classList.remove('hidden');
+    document.getElementById('schedule-customer').maxLength = 200;
+    document.getElementById('schedule-description').maxLength = 200;
+    document.getElementById('schedule-description').required = true;
     host.querySelector('form').onsubmit=async event=>{
       event.preventDefault();
       const read=key=>document.getElementById('schedule-'+key).value;
@@ -455,7 +460,7 @@ async function editOrderSchedule(id) {
       message.textContent='Salvando…';
       try {
         await api('/api/production-orders/'+id+'/planning',{method:'PATCH',body:JSON.stringify({
-          dateStart:read('start'),dateEnd:read('end'),purchaseOrder:read('po'),responsible:read('responsible')
+          dateStart:read('start'),dateEnd:read('end'),purchaseOrder:read('po'),responsible:read('responsible'),customerName:read('customer'),productDescription:read('description')
         })});
         if(submit.isConnected){closeModal();void showOrder(id);}
         toast('Planejamento salvo.');
@@ -1892,10 +1897,10 @@ const TF_DEFAULT_LABOR_ROLES = [
 let _laborRatesCache = null; // { role: rate }
 let _laborReportCache = null; // { entries, ordersById }
 
-async function loadLaborRatesMap(force){
+async function loadLaborRatesMap(force, strict = false){
   if(!force && _laborRatesCache) return _laborRatesCache;
   try{
-    const rows = await api('/api/custom-records/labor-rates').catch(()=>[]);
+    const rows = await api('/api/custom-records/labor-rates');
     const map = {};
     (rows||[]).forEach(r=>{
       const role = r.role || r.Role || r.name || '';
@@ -1907,6 +1912,7 @@ async function loadLaborRatesMap(force){
     _laborRatesCache = map;
     return map;
   }catch(e){
+    if(strict) throw e;
     _laborRatesCache = {};
     return _laborRatesCache;
   }
@@ -2018,16 +2024,21 @@ function formatBRL(v){
   return 'R$ ' + (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 }
 
+let laborReportRequest = 0;
 async function loadLaborReport(){
   const byPerson = document.getElementById('laborByPerson');
   const byOrder = document.getElementById('laborByOrder');
   const detail = document.getElementById('laborDetailList');
-  if(byPerson) byPerson.innerHTML = '<div class="list-item">Carregando…</div>';
+  const request = ++laborReportRequest;
+  _laborReportCache = null;
+  document.getElementById('laborExport').disabled = true;
+  for (const host of [byPerson, byOrder, detail, document.getElementById('laborSummaryCards')])
+    if (host) host.innerHTML = '<div class="list-item">Carregando…</div>';
   try{
     const [orders, entries, rates] = await Promise.all([
       api('/api/production-orders'),
-      api('/api/custom-records/order-labor').catch(()=>[]),
-      loadLaborRatesMap(true)
+      api('/api/custom-records/order-labor'),
+      loadLaborRatesMap(true, true)
     ]);
     const ordersById = {};
     (orders||[]).forEach(o => { ordersById[o.id] = o; });
@@ -2057,11 +2068,18 @@ async function loadLaborReport(){
       };
     });
 
+    if (request !== laborReportRequest) return;
     _laborReportCache = { entries: norm, ordersById, rates };
+    document.getElementById('laborExport').disabled = false;
     renderLaborReports();
   }catch(e){
-    toast(e.message||String(e), false);
-    if(byPerson) byPerson.innerHTML = `<div class="list-item" style="color:var(--danger)">${e.message||e}</div>`;
+    if (request !== laborReportRequest) return;
+    _laborReportCache = null;
+    document.getElementById('laborExport').disabled = true;
+    const message = 'Não foi possível carregar todos os dados. Atualize o relatório para tentar novamente.';
+    for (const host of [byPerson, byOrder, detail, document.getElementById('laborSummaryCards')])
+      if (host) host.textContent = message;
+    toast(message, false);
   }
 }
 
@@ -2081,6 +2099,7 @@ function getFilteredLaborEntries(){
 }
 
 function renderLaborReports(){
+  if (!_laborReportCache) return;
   const list = getFilteredLaborEntries();
   const byPersonHost = document.getElementById('laborByPerson');
   const byOrderHost = document.getElementById('laborByOrder');

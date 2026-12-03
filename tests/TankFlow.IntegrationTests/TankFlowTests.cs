@@ -227,6 +227,60 @@ public sealed class TankFlowTests : IDisposable
     }
 
     [Fact]
+    public async Task EditingOrderDetailsIsAuditedWithoutChangingOrderIdentity()
+    {
+        await Login();
+        var id = await CreateOrder();
+        await Post("/api/custom-records/order-meta", new { id = Guid.NewGuid(), parentId = id, projectWork = "PRL" });
+        var before = await GetJson($"/api/production-orders/{id}");
+        var update = new { dateStart = "2026-11-10", dateEnd = "2026-11-20", customerName = "Novo cliente",
+            productDescription = "Novo produto", purchaseOrder = "OC-9", responsible = "Engenharia" };
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.PatchAsJsonAsync($"/api/production-orders/{id}/planning", update)).StatusCode);
+        var after = await GetJson($"/api/production-orders/{id}");
+        Assert.Equal(before.GetProperty("orderNumber").GetString(), after.GetProperty("orderNumber").GetString());
+        Assert.Equal("Novo cliente", after.GetProperty("customerName").GetString());
+        Assert.Equal("Novo produto", after.GetProperty("productDescription").GetString());
+        Assert.Equal(before.GetProperty("actualStartDate").ValueKind, after.GetProperty("actualStartDate").ValueKind);
+        Assert.Equal("PRL", after.GetProperty("customMetadata").GetProperty("projectWork").GetString());
+        var audit = await GetJson($"/api/custom-records/audit-log?parentId={id}");
+        var entry = Assert.Single(audit.EnumerateArray());
+        Assert.Equal("teste", entry.GetProperty("user").GetString());
+        Assert.Contains("Novo cliente", entry.GetProperty("detail").GetString());
+        Assert.Contains("Novo produto", entry.GetProperty("detail").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PatchAsJsonAsync($"/api/production-orders/{id}/planning",
+            new { dateStart = "2026-11-10", dateEnd = "2026-11-20", productDescription = " " })).StatusCode);
+        Assert.Equal("Novo produto", (await GetJson($"/api/production-orders/{id}")).GetProperty("productDescription").GetString());
+    }
+
+    [Fact]
+    public async Task BackupSettingsRequireAdminAndPreserveOtherConfiguration()
+    {
+        var configFile = Path.Combine(_app.Folder, "appsettings.json");
+        await File.WriteAllTextAsync(configFile, """{"Auth":{"Users":[]},"Backup":{"Retention":17},"Example":"kept"}""");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/admin/backup-settings")).StatusCode);
+        await Login();
+        var mirror = Path.Combine(_app.Folder, "mirror");
+        Directory.CreateDirectory(mirror);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync("/api/admin/backup-settings",
+            new { dailyAt = "27:99", mirrorFolder = mirror })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PutAsJsonAsync("/api/admin/backup-settings",
+            new { dailyAt = "12:30", mirrorFolder = "relative" })).StatusCode);
+        var response = await _client.PutAsJsonAsync("/api/admin/backup-settings", new { dailyAt = "12:30", mirrorFolder = mirror });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(configFile));
+        Assert.Equal("kept", json.RootElement.GetProperty("Example").GetString());
+        Assert.Equal(17, json.RootElement.GetProperty("Backup").GetProperty("Retention").GetInt32());
+        Assert.Equal("12:30", json.RootElement.GetProperty("Backup").GetProperty("DailyAt").GetString());
+        Assert.Equal(mirror, json.RootElement.GetProperty("Backup").GetProperty("MirrorFolder").GetString());
+        using var reader = _app.CreateClient();
+        var login = await reader.PostAsJsonAsync("/api/auth/login", new { username = "consulta", password = TestApp.Password });
+        login.EnsureSuccessStatusCode();
+        reader.DefaultRequestHeaders.Add("X-TankFlow-Session", (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.GetAsync("/api/admin/backup-settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await reader.PutAsJsonAsync("/api/admin/backup-settings", new { dailyAt = "", mirrorFolder = "" })).StatusCode);
+    }
+
+    [Fact]
     public async Task OrderDetailsWorkWithAndWithoutMetadata()
     {
         await Login();

@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.4.8';
+  const version = '0.4.9';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);
@@ -224,6 +224,7 @@ const factoryOverview = (() => {
   async function status() {
     const host = get('factorySystemStatus');
     host.innerHTML = loadingText;
+    void backupSettings();
     try {
       const info = await api('/api/system/status');
       const date = value => value ? escape(formatDateTime(value)) : 'Nenhum registrado';
@@ -240,6 +241,35 @@ const factoryOverview = (() => {
       host.innerHTML = `<p class="factory-warning">Não foi possível consultar a API. Confira a conexão e tente novamente. ${escape(error.message)}</p>`;
     }
   }
+
+  const backupForm = get('backupSettings');
+  async function backupSettings() {
+    if (normalizedRole() !== 'admin') return;
+    const message = get('backupSettingsMessage');
+    message.textContent = 'Carregando configuração…';
+    try {
+      const value = await api('/api/admin/backup-settings');
+      get('backupDailyAt').value = value.dailyAt;
+      get('backupMirrorFolder').value = value.mirrorFolder;
+      message.textContent = '';
+    } catch (error) { message.textContent = 'Não foi possível carregar a configuração: ' + error.message; }
+  }
+  backupForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = backupForm.querySelector('button[type=submit]');
+    const message = get('backupSettingsMessage');
+    button.disabled = true;
+    try {
+      const wanted = {dailyAt:get('backupDailyAt').value, mirrorFolder:get('backupMirrorFolder').value.trim()};
+      const saved = await api('/api/admin/backup-settings', {method:'PUT', body:JSON.stringify(wanted)});
+      get('backupDailyAt').value = saved.dailyAt;
+      get('backupMirrorFolder').value = saved.mirrorFolder;
+      message.textContent = saved.dailyAt === wanted.dailyAt && saved.mirrorFolder === wanted.mirrorFolder
+        ? 'Configuração salva. Verifique o próximo backup em Diagnóstico.'
+        : 'Configuração salva, mas outra configuração do servidor prevalece. Confira os valores exibidos.';
+    } catch (error) { message.textContent = 'Não foi possível salvar: ' + error.message; }
+    finally { button.disabled = false; }
+  });
 
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
