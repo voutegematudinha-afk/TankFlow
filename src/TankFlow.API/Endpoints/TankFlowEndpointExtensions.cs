@@ -128,7 +128,7 @@ app.MapPost("/api/auth/login", async (HttpRequest request, IConfiguration config
     var username = Read("username").Trim();
     var password = Read("password");
     var users = config.GetSection("Auth:Users").GetChildren()
-        .Select(u => new { Username = u["Username"] ?? "", Password = u["Password"] ?? "", Role = u["Role"] ?? "Admin" })
+        .Select(u => new { Username = u["Username"] ?? "", Password = u["Password"] ?? "", Role = u["Role"] ?? "Somente leitura" })
         .ToList();
     var match = users.FirstOrDefault(u => string.Equals(u.Username, username, StringComparison.OrdinalIgnoreCase) && VerifyPassword(u.Password, password));
     if (match is null) return Results.Json(new { message = "Usuário ou senha inválidos" }, statusCode: 401);
@@ -398,6 +398,9 @@ app.MapPost("/api/custom-records/{type}", async (string type, JsonElement body, 
                 return item.Value.ValueKind == JsonValueKind.String ? item.Value.GetString() : item.Value.ToString();
         return null;
     }
+    if (string.Equals(type,"order-process",StringComparison.OrdinalIgnoreCase) && ReadString("plannedEnd") is {Length: >0} end &&
+        !DateOnly.TryParseExact(end,"yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out _))
+        return Results.BadRequest(new { message="Data prevista do processo inválida." });
     if(string.Equals(type,"order-material",StringComparison.OrdinalIgnoreCase)){
         if(string.IsNullOrWhiteSpace(ReadString("materialName"))) return (IResult)Results.BadRequest("Descrição do material é obrigatória.");
         if(string.IsNullOrWhiteSpace(ReadString("heatNumber"))) return (IResult)Results.BadRequest("Heat Number é obrigatório para rastreabilidade.");
@@ -406,6 +409,7 @@ app.MapPost("/api/custom-records/{type}", async (string type, JsonElement body, 
     var parent=ReadString("parentId") ?? "";
     var payload=body.GetRawText();
     if(string.Equals(type,"audit-log",StringComparison.OrdinalIgnoreCase)){
+        id = Guid.NewGuid().ToString(); // Eventos de auditoria sempre recebem identidade do servidor.
         var actor=context.Items["TankFlowSessionUsername"] as string ?? "unknown";
         var actorRole=context.Items["TankFlowSessionRole"] as string ?? "";
         using var auditDoc=JsonDocument.Parse(payload); var root=auditDoc.RootElement;
@@ -688,7 +692,7 @@ app.MapGet("/api/production-orders", async (IApplicationDbContext db) =>
     var list = await db.ProductionOrders.AsNoTracking().Select(o => new
     {
         o.Id, o.OrderNumber, o.ProductCode, o.ProductDescription, o.CustomerName,
-        o.Status, o.HoldReason, o.HoldNotes, Operations = o.Operations.Count
+        o.Status, o.HoldReason, o.HoldNotes, o.ActualEndDate, Operations = o.Operations.Count
     }).ToListAsync();
     var metadata = new Dictionary<string, JsonElement>(StringComparer.OrdinalIgnoreCase);
     using (var scope = app.Services.CreateScope())
@@ -715,7 +719,7 @@ app.MapGet("/api/production-orders", async (IApplicationDbContext db) =>
         string? po = meta.ValueKind == JsonValueKind.Object && meta.TryGetProperty("purchaseOrder", out var porder) ? porder.GetString() : null;
         string? resp = meta.ValueKind == JsonValueKind.Object && meta.TryGetProperty("responsible", out var rp) ? rp.GetString() : null;
         string? projectWork = meta.ValueKind == JsonValueKind.Object && meta.TryGetProperty("projectWork", out var pw) ? pw.GetString() : null;
-        rows.Add(new { o.Id, o.OrderNumber, o.ProductCode, o.ProductDescription, o.CustomerName, Status=o.Status.ToString(), HoldReason=o.HoldReason.ToString(), o.HoldNotes, o.Operations, DateStart=start, DateEnd=end, PurchaseOrder=po, Responsible=resp, ProjectWork=projectWork });
+        rows.Add(new { o.Id, o.OrderNumber, o.ProductCode, o.ProductDescription, o.CustomerName, Status=o.Status.ToString(), HoldReason=o.HoldReason.ToString(), o.HoldNotes, o.Operations, o.ActualEndDate, DateStart=start, DateEnd=end, PurchaseOrder=po, Responsible=resp, ProjectWork=projectWork });
     }
     return Results.Ok(rows);
 });

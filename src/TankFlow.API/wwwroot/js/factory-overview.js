@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.4.9';
+  const version = '0.4.10';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);
@@ -67,6 +67,7 @@ const factoryOverview = (() => {
 
   async function collect() {
     const groups = {
+      tracking: api('/api/pending/tracking'),
       orders: Promise.all([api('/api/production-orders'), api('/api/custom-records/archive-state'), api('/api/custom-records/completed-hidden')]),
       documents: Promise.all([api('/api/databook-documents/coverage'), api('/api/custom-records/databook-model')]),
       archive: api('/api/custom-records/equipment-archive'),
@@ -79,7 +80,8 @@ const factoryOverview = (() => {
     const failed = names.filter(name => results[name].status !== 'fulfilled');
     const today = localDateKey();
     const entries = new Map();
-    const add = item => entries.set(item.key, item);
+    const observedAt = new Date().toISOString();
+    const add = item => entries.set(item.key, {...item,observedAt});
     const [orders, orderStates, hiddenRows] = results.orders.value || [[], [], []];
     const states = firstByParent(orderStates), hidden = new Set(hiddenRows.map(r => r.parentId));
     const active = orders.filter(o => isActive(o, states.get(o.id)?.status, hidden));
@@ -87,6 +89,7 @@ const factoryOverview = (() => {
     const docsReady = results.orders.status === 'fulfilled' && results.documents.status === 'fulfilled';
     const [coverage, modelRows] = results.documents.value || [{}, []];
     const models = firstByParent(modelRows);
+    const assessedDocs=[];
     let inProgress = 0, waiting = 0, holds = 0, due = 0;
     for (const order of active) {
       const days = dayDiff(today, order.dateEnd);
@@ -105,6 +108,7 @@ const factoryOverview = (() => {
       }
       if (docsReady && !future) {
         const doc = documentCoverage(order, coverage, models);
+        assessedDocs.push({order, complete:doc.missing.length===0 && doc.categories.length>0});
         if (doc.missing.length) add({...base, key:'doc:' + order.id, type:'documents', title:'Data Book incompleto',
           detail:`${doc.missing.length} de ${doc.categories.length} pastas sem arquivo: ${doc.missing.map(c => c.label).join(', ')}`});
       }
@@ -126,7 +130,9 @@ const factoryOverview = (() => {
     }
     const pending = [...entries.values()].sort((a, b) => Number(!!b.critical) - Number(!!a.critical)
       || (a.days ?? Infinity) - (b.days ?? Infinity) || String(a.reference).localeCompare(String(b.reference), 'pt-BR'));
-    return {pending, inProgress, waiting, holds, due, total:active.length, closed:completed.length, failed, docsReady};
+    if(failed.includes('tracking'))for(const item of pending)item.trackingUnavailable=true;
+    const tracked = pendingFollowup.combine(pending, results.tracking.value || []);
+    return {tracked, active, completed, assessedDocs, today, pending, inProgress, waiting, holds, due, total:active.length, closed:completed.length, failed, docsReady};
   }
 
   let loading;
@@ -142,25 +148,81 @@ const factoryOverview = (() => {
     const kind = item.source || item.type;
     return `<button class="btn sm" type="button" data-factory-open="${escape(kind)}" data-record="${id}">${text}</button>`;
   }
-  function row(item) {
+  function row(item, follow=false) {
     const context = [types[item.type], item.work, item.context].filter(Boolean).map(escape).join(' · ');
     return `<article class="factory-task ${item.critical ? 'critical' : ''}">
       <div><strong>${escape(item.reference)} · ${escape(item.title)}</strong>
         <p class="muted">${context}${item.owner ? ' · Resp.: ' + escape(item.owner) : ''}</p>
+        <small>${item.critical ? 'Crítica' : item.days !== null && item.days <= 0 ? 'Alta · prazo atingido' : item.archivedTracking ? 'Histórico' : 'Acompanhar'} · ${item.trackingUnavailable ? 'Acompanhamento indisponível' : escape(pendingFollowup.captions[item.tracking?.status || 'open'])}${item.tracking?.due ? ' · Resolver até '+escape(datePt(item.tracking.due)) : ''}</small>
+        ${follow ? '<small>'+ (item.tracking ? 'Identificação registrada: '+escape(formatDateTime(item.tracking.identified)) : 'Observada nesta consulta: '+escape(formatDateTime(item.observedAt)))+'</small>' : ''}
         ${item.detail ? `<p>${escape(item.detail)}</p>` : ''}</div>
-      <div class="factory-task-action"><span class="factory-due">${item.critical ? '<strong>Crítica</strong> · ' : ''}${escape(dueLabel(item.days))}${item.date && item.days !== null ? ' · ' + escape(datePt(String(item.date).slice(0,10))) : ''}</span>${action(item)}</div>
+      <div class="factory-task-action"><span class="factory-due">${item.critical ? '<strong>Crítica</strong> · ' : ''}${escape(dueLabel(item.days))}${item.date && item.days !== null ? ' · ' + escape(datePt(String(item.date).slice(0,10))) : ''}</span>${item.archivedTracking ? '' : action(item)}${follow && !data.failed.includes('tracking') ? '<button class="btn sm" data-follow="'+escape(item.key)+'">Acompanhamento</button>' : ''}</div>
     </article>`;
   }
   const loadingText = '<p class="muted" role="status">Consultando registros…</p>';
   const missingSources = data => data.failed.length ? '<p class="factory-warning" role="status">Alguns dados não foram carregados. Use Atualizar para tentar novamente.</p>' : '';
 
+  let metricGroups = [];
+  function management(d, effort) {
+    metricGroups=[];
+    if (d.failed.includes('orders')) return '<p class="factory-warning">Indicadores de gestão indisponíveis: falha na consulta das OPs.</p>';
+    const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
+    const group=(title,summary,rows,detail)=>{
+      const idx=metricGroups.push({rows,detail})-1;
+      return '<details class="factory-metric" data-metric="'+idx+'"><summary>'+escape(title)+' · '+escape(summary)+'</summary><div></div></details>';
+    };
+    const closed=new Set(d.completed.map(o=>o.id));
+    const planned=[...d.active,...d.completed].filter(o=>{const days=dayDiff(d.today,o.dateEnd);return days!==null && days<=0;});
+    const achieved=planned.filter(o=>closed.has(o.id));
+    const recent=d.completed.filter(o=>{
+      const day=o.actualEndDate && localDateKey(new Date(/(Z|[+-]\d\d:\d\d)$/.test(o.actualEndDate)?o.actualEndDate:o.actualEndDate+'Z'));
+      const gap=day && dayDiff(d.today,day);return typeof gap==='number' && gap<=0 && gap>-7;
+    });
+    const works=new Map();
+    for(const o of d.active){if(o.projectWork){const a=works.get(o.projectWork)||[];a.push(o);works.set(o.projectWork,a);}}
+    const blocked=[...works.values()].filter(orders=>orders.every(o=>o.status==='OnHold'));
+    let html='<section class="panel"><h3>Produção e planejamento</h3>'+
+      group('Marcos de entrega até hoje',planned.length ? achieved.length+' de '+planned.length+' OPs concluídas ('+fmt(100*achieved.length/planned.length)+'%)' : 'Nenhuma OP prevista no período',planned,o=>'Prevista: '+datePt(o.dateEnd)+' · '+(closed.has(o.id)?'Concluída':'Aberta'))+
+      '<small>Compara conclusões e datas previstas das OPs com entrega até hoje. Não mede percentual físico de fabricação.</small>'+
+      group('Produção nos últimos 7 dias',recent.length+' OP(s) concluída(s)',recent,o=>'Conclusão: '+datePt(o.actualEndDate))+
+      group('Obras com todas as OPs ativas em HOLD',blocked.length+' obra(s)',blocked.flat(),o=>o.projectWork+' · HOLD');
+    if(d.docsReady) {
+      const ready=d.assessedDocs.filter(x=>x.complete).map(x=>x.order);
+      html+=group('Data Books com todas as pastas previstas preenchidas',ready.length+' de '+d.assessedDocs.length+' OPs ativas avaliadas',ready,()=> 'Cobertura de arquivos; não implica aprovação técnica.');
+    } else html+='<p class="factory-warning">Cobertura documental indisponível.</p>';
+    if(!effort) return html+'<p class="factory-warning">Horas indisponíveis. Atualize o Dashboard.</p></section>';
+    const hours=new Map(effort.map(e=>[e.id,e]));
+    const scheduled=d.active.filter(o=>hours.get(o.id)?.dated>0);
+    const sum=k=>scheduled.reduce((n,o)=>n+hours.get(o.id)[k],0);
+    html+=group('Avanço dos processos com data prevista',scheduled.length
+      ? sum('finished')+' concluído(s) / '+sum('expected')+' previsto(s) até hoje, de '+sum('dated')+' programados' : 'Nenhum processo com data prevista',
+      scheduled,o=>hours.get(o.id).finished+' concluído(s) · '+hours.get(o.id).expected+' previsto(s) até hoje · '+hours.get(o.id).dated+' programado(s)')+
+      '<small>Cada processo conta uma vez. Processos sem data ficam fora da comparação.</small>';
+    const comparable=d.active.filter(o=>hours.get(o.id)?.planned!=null && hours.get(o.id)?.actual!=null);
+    const total=key=>fmt(comparable.reduce((sum,o)=>sum+hours.get(o.id)[key],0));
+    return html+group('Horas nas OPs ativas com apontamento e roteiro',comparable.length ? total('planned')+' h padrão / '+total('actual')+' h apontadas' : 'Sem base comparável',comparable,o=>fmt(hours.get(o.id).planned)+' h padrão / '+fmt(hours.get(o.id).actual)+' h apontadas')+
+      group('OPs sem comparação de horas',(d.active.length-comparable.length)+' OP(s)',d.active.filter(o=>hours.get(o.id)?.actual==null||hours.get(o.id)?.planned==null),()=> 'Roteiro ou apontamento válido não disponível')+'</section>';
+  }
+  function metricRows(box, offset=0){
+    const group=metricGroups[Number(box.dataset.metric)]; if(!group)return;
+    const div=box.querySelector('div');
+    div.innerHTML=group.rows.slice(offset,offset+24).map(o=>'<p>'+action({id:o.id,type:'orders'})+' '+escape(o.orderNumber)+' · '+escape(group.detail(o))+'</p>').join('') || '<p>Nenhum registro.</p>';
+    for(const [label,next] of [['Anterior',offset-24],['Próxima',offset+24]])if(next>=0 && next<group.rows.length){
+      const b=document.createElement('button'); b.className='btn'; b.textContent=label; b.onclick=()=>metricRows(box,next);div.append(b);
+    }
+  }
+
+  let dashboardRequest=0;
   async function dashboard() {
+    const serial=++dashboardRequest;
     const host = get('factoryDashboard');
     if (!host || !getSession()?.token) return;
     host.innerHTML = loadingText;
     loadExternalEquipmentDashboard();
     try {
-      const d = await snapshot(), {pending} = d;
+      const [d,effort]=await Promise.all([snapshot(),api('/api/dashboard/effort?asOf='+localDateKey()).catch(()=>null)]);
+      if(serial!==dashboardRequest)return;
+      const {pending}=d;
       const card = (title, count, target, type, tone = '') => `<button type="button" class="card factory-card ${tone}"
         data-factory-tab="${target}" data-factory-type="${type}"><span class="label">${title}</span><strong class="value">${count}</strong></button>`;
       const regular = (title, count, view, status = '') => `<button type="button" class="card factory-card"
@@ -185,11 +247,14 @@ const factoryOverview = (() => {
         <h3>Documentação, manutenção e qualidade</h3><div class="cards factory-cards">
           ${card('Data Book incompleto', d.docsReady ? by(pending,'documents').length : '—', 'all', 'documents')}
           ${card('Manutenção vencida', equipmentCount('maintenance', by(pending,'maintenance').filter(p => p.days < 0).length), 'late', 'maintenance')}
+          ${card('Manutenção em até 7 dias', equipmentCount('maintenance',by(pending,'maintenance').filter(p=>p.days>=0).length),'upcoming','maintenance')}
+          ${card('Calibração em até 7 dias', equipmentCount('calibration',by(pending,'calibration').filter(p=>p.days>=0).length),'upcoming','calibration')}
           ${card('Calibração vencida', equipmentCount('calibration', by(pending,'calibration').filter(p => p.days < 0).length), 'late', 'calibration')}</div>
-        <div class="panel"><h3>O que exige atenção agora</h3>
-          ${pending.filter(p => p.critical || (p.days !== null && p.days <= 0)).slice(0,5).map(row).join('') || '<p class="muted">Nenhuma pendência urgente nos dados carregados.</p>'}
+        <div class="panel"><h3>Prioridades do dia</h3>
+          ${pending.filter(p => p.critical || (p.days !== null && p.days <= 0)).slice(0,5).map(i=>row(i)).join('') || '<p class="muted">Nenhuma pendência urgente nos dados carregados.</p>'}
           <div class="toolbar"><button type="button" class="btn primary" data-factory-tab="all" data-factory-type="">Abrir Central de Pendências</button>
-          <button type="button" class="btn" data-factory-view="labor">Horas e custos</button></div></div>${distribution}`;
+          <button type="button" class="btn" data-factory-view="labor">Horas e custos</button></div></div>${management(d,effort)}${distribution}`;
+      host.querySelectorAll("details[data-metric]").forEach(box=>box.ontoggle=()=>{if(box.open)metricRows(box);});
       updateValidityBanner(pending.filter(p => p.type === 'maintenance' || p.type === 'calibration').length);
     } catch { host.innerHTML = '<p class="factory-warning">Não foi possível carregar o Dashboard. Use Atualizar para tentar novamente.</p>'; }
   }
@@ -200,26 +265,31 @@ const factoryOverview = (() => {
     if (reset) page = 0;
     const type = get('pendenciasType').value, work = get('pendenciasWork').value;
     const search = normalize(get('pendenciasSearch').value.trim());
-    const filtered = data.pending.filter(item => (!type || item.type === type) && (!work || item.work === work)
+    const owner = normalize(get('pendingOwner').value.trim()), deadline=get('pendingDeadline').value, state=get('pendingStatus').value;
+    const filtered = data.tracked.filter(item => (!owner || normalize(item.owner).includes(owner)) &&
+      (!deadline || (item.tracking?.due && item.tracking.due<=deadline)) &&
+      (!state || !data.failed.includes('tracking')) && (state==='history' || (state==='repeat' ? item.tracking?.reopenings>0 : state ? (item.tracking?.status || 'open')===state : !item.archivedTracking)) && (!type || item.type === type) && (!work || item.work === work)
       && (!search || (item.searchText ??= normalize([item.reference, item.context, item.owner, item.work, item.title, item.detail, types[item.type]].join(' '))).includes(search)));
     const matches = filtered.filter(item => inTab(item, tab) || (includeToday && tab === 'soon' && item.days === 0));
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     page = Math.min(page, pages - 1);
     get('factoryPendingTabs').innerHTML = Object.entries(label).map(([key,title]) =>
       `<button class="btn ${tab === key ? 'primary' : ''}" type="button" aria-pressed="${tab === key}" data-pending-tab="${key}">${title} (${filtered.filter(item => inTab(item,key) || (includeToday && key === 'soon' && item.days === 0)).length})</button>`).join('');
-    get('factoryPendingList').innerHTML = missingSources(data) + (matches.slice(page * pageSize, (page + 1) * pageSize).map(row).join('')
+    get('factoryPendingList').innerHTML = missingSources(data) + (matches.slice(page * pageSize, (page + 1) * pageSize).map(i=>row(i,true)).join('')
       || '<p class="muted">Nenhuma pendência para estes filtros.</p>');
     get('factoryPendingPages').innerHTML = pages > 1 ? `<button class="btn" type="button" data-pending-page="-1" ${page === 0 ? 'disabled' : ''}>Anterior</button>
       <span>Página ${page + 1} de ${pages} · ${matches.length} registros</span>
       <button class="btn" type="button" data-pending-page="1" ${page === pages - 1 ? 'disabled' : ''}>Próxima</button>` : '';
   }
+  let pendingRequest=0;
   async function pending() {
+    const serial=++pendingRequest;
     const host = get('factoryPendingList');
     data = null;
     host.innerHTML = loadingText;
     get('factoryPendingPages').innerHTML = '';
-    try { data = await snapshot(); renderPending(true); }
-    catch { host.innerHTML = '<p class="factory-warning">Não foi possível consultar as pendências. Use Atualizar para tentar novamente.</p>'; }
+    try { const next=await snapshot(); if(serial!==pendingRequest)return; data=next; renderPending(true); }
+    catch { if(serial!==pendingRequest)return; host.innerHTML = '<p class="factory-warning">Não foi possível consultar as pendências. Use Atualizar para tentar novamente.</p>'; }
   }
   async function status() {
     const host = get('factorySystemStatus');
@@ -274,7 +344,11 @@ const factoryOverview = (() => {
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if ('factoryTab' in button.dataset) {
+    if (button.dataset.follow) {
+      const item=data?.tracked.find(i=>i.key===button.dataset.follow);
+      if(item)pendingFollowup.edit(item, pending);
+    } else if ('factoryTab' in button.dataset) {
+      clearTrackingFilters();
       includeToday = button.dataset.factoryTab === 'upcoming';
       tab = includeToday ? 'soon' : button.dataset.factoryTab;
       get('pendenciasType').value = button.dataset.factoryType;
@@ -297,7 +371,9 @@ const factoryOverview = (() => {
     }
   });
 
+  function clearTrackingFilters(){for(const id of ['pendingOwner','pendingDeadline','pendingStatus'])get(id).value='';}
   function openOrderTasks(reference) {
+    clearTrackingFilters();
     tab = 'all'; includeToday = false;
     get('pendenciasSearch').value = reference;
     get('pendenciasType').value = get('pendenciasWork').value = '';
@@ -309,5 +385,5 @@ const factoryOverview = (() => {
       updateValidityBanner(pending.filter(p => p.type === 'maintenance' || p.type === 'calibration').length);
     } catch { /* Dashboard and Pendências show a retry message when their data is unavailable. */ }
   }
-  return {clearFilters(){ tab='all'; includeToday=false; renderPending(true); }, orderState, refreshValidity, openOrderTasks, dashboard, pending, renderPending, status, firstByParent, documentCoverage, isActive, isFutureStart, keysOf};
+  return {clearFilters(){ clearTrackingFilters(); tab='all'; includeToday=false; renderPending(true); }, orderState, refreshValidity, openOrderTasks, dashboard, pending, renderPending, status, firstByParent, documentCoverage, isActive, isFutureStart, keysOf};
 })();

@@ -51,6 +51,62 @@ public sealed class TankFlowTests : IDisposable
         Assert.True(response.IsSuccessStatusCode, $"{path}: {response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
     }
 
+    [Theory]
+    [InlineData("teste", "order", true)]
+    [InlineData("teste", "doc", true)]
+    [InlineData("operacao", "order", true)]
+    [InlineData("operacao", "doc", false)]
+    [InlineData("qualidade", "doc", true)]
+    [InlineData("qualidade", "order", false)]
+    [InlineData("consulta", "order", false)]
+    [InlineData("semperfil", "doc", false)]
+    public async Task FollowupEnforcesScopeAndKeepsRevisionHistory(string user, string kind, bool allowed)
+    {
+        await Login();
+        var id = await CreateOrder();
+        var url = $"/api/pending/{kind}/{id}";
+        _client.DefaultRequestHeaders.Remove("X-TankFlow-Session");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _client.GetAsync("/api/pending/tracking")).StatusCode);
+        var login = await _client.PostAsJsonAsync("/api/auth/login", new { username = user, password = TestApp.Password });
+        _client.DefaultRequestHeaders.Add("X-TankFlow-Session", (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        async Task<HttpStatusCode> Save(int revision, string status, string note) =>
+            (await _client.PostAsJsonAsync(url, new { revision, status, owner="A", due="2026-12-12", note, evidence="Laudo 1" })).StatusCode;
+        Assert.Equal(allowed ? HttpStatusCode.OK : HttpStatusCode.Forbidden, await Save(0,"working","Conferência"));
+        if (!allowed) { Assert.Empty((await GetJson(url+"/history")).EnumerateArray()); return; }
+        Assert.Equal(HttpStatusCode.Conflict, await Save(0,"resolved","Antiga"));
+        Assert.Equal(HttpStatusCode.BadRequest, await Save(1,"resolved"," "));
+        Assert.Equal(HttpStatusCode.OK, await Save(1,"resolved","Verificado"));
+        Assert.Equal(HttpStatusCode.OK, await Save(2,"open","Nova ocorrência"));
+        var current = Assert.Single((await GetJson("/api/pending/tracking")).EnumerateArray());
+        Assert.Equal(1, current.GetProperty("reopenings").GetInt32());
+        var history = (await GetJson(url+"/history")).EnumerateArray().ToArray();
+        Assert.Equal(3,history.Length);
+        Assert.Equal(user,history[0].GetProperty("actor").GetString());
+        Assert.Equal("Verificado",history[1].GetProperty("note").GetString());
+        Assert.Equal(history[2].GetProperty("at").GetString(), current.GetProperty("identified").GetString());
+        Assert.Single((await GetJson(url+"/history?before=2")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task DashboardComparesRecordedLaborWithPersistedRoute()
+    {
+        await Login();
+        var id=await CreateOrder();
+        async Task<JsonElement> Row() => (await GetJson("/api/dashboard/effort?asOf=2026-12-08")).EnumerateArray().Single(x=>x.GetProperty("id").GetGuid()==id);
+        Assert.Equal(JsonValueKind.Null,(await Row()).GetProperty("actual").ValueKind);
+        await Post("/api/custom-records/order-labor", new {parentId=id,hours=2.5});
+        await Post("/api/custom-records/order-labor", new {parentId=id,hours=1.5});
+        await Post("/api/custom-records/order-process",new {parentId=id,plannedEnd="2026-12-07",status="Concluído"});
+        await Post("/api/custom-records/order-process",new {parentId=id,plannedEnd="2026-12-09",status="Pendente"});
+        await Post("/api/custom-records/order-process",new {parentId=id,status="Concluído"});
+        var metric=await Row();
+        Assert.Equal(2,metric.GetProperty("dated").GetInt32());
+        Assert.Equal(1,metric.GetProperty("expected").GetInt32());
+        Assert.Equal(1,metric.GetProperty("finished").GetInt32());
+        Assert.Equal(4m,metric.GetProperty("actual").GetDecimal());
+        Assert.Equal(38.5m,metric.GetProperty("planned").GetDecimal());
+    }
+
     [Fact]
     public async Task PoloQrRequiresSessionAndExplicitNonLoopbackDestination()
     {
@@ -404,6 +460,8 @@ public sealed class TankFlowTests : IDisposable
     {
         await Login();
         var id = await CreateOrder();
+        var trackUrl=$"/api/pending/order/{id}";
+        await Post(trackUrl, new {revision=0, status="working", note="Conferir documento"});
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent("documento de teste"u8.ToArray()), "file", "certificado.txt");
         var uploaded = await _client.PostAsync($"/api/attachments/databook-docs/{id}/indice", form);
@@ -419,10 +477,13 @@ public sealed class TankFlowTests : IDisposable
             Assert.Contains(zip.Entries, e => e.FullName.StartsWith("uploads/"));
         }
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/production-orders/{id}")).StatusCode);
+        await Post(trackUrl,new {revision=1,status="resolved",note="Depois do backup"});
         using var restore = new MultipartFormDataContent();
         restore.Add(new ByteArrayContent(bytes), "backup", "backup.zip");
         var restored = await _client.PostAsync("/api/backup/restore", restore);
         Assert.True(restored.IsSuccessStatusCode, await restored.Content.ReadAsStringAsync());
+        var track=Assert.Single((await GetJson(trackUrl+"/history")).EnumerateArray());
+        Assert.Equal("working", track.GetProperty("status").GetString());
         var order = await GetJson($"/api/production-orders/{id}");
         Assert.Equal(id, order.GetProperty("id").GetGuid());
         var attachments = await GetJson($"/api/attachments/databook-docs/{id}");
@@ -1327,7 +1388,10 @@ public sealed class TankFlowTests : IDisposable
                 ["Backup:DailyEnabled"] = "false", ["Auth:Users:0:Username"] = "teste", ["Auth:Users:0:Password"] = encodedPassword,
                 ["Auth:Users:0:Role"] = "Admin",
                 ["Auth:Users:1:Username"] = "consulta", ["Auth:Users:1:Password"] = encodedPassword,
-                ["Auth:Users:1:Role"] = "Somente leitura"
+                ["Auth:Users:1:Role"] = "Somente leitura",
+                ["Auth:Users:2:Username"] = "operacao", ["Auth:Users:2:Password"] = encodedPassword, ["Auth:Users:2:Role"] = "Operador",
+                ["Auth:Users:3:Username"] = "qualidade", ["Auth:Users:3:Password"] = encodedPassword, ["Auth:Users:3:Role"] = "Qualidade",
+                ["Auth:Users:4:Username"] = "semperfil", ["Auth:Users:4:Password"] = encodedPassword
             }));
             builder.ConfigureServices(services =>
             {

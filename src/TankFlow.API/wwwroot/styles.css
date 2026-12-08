@@ -2007,3 +2007,11 @@ body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChi
 :root[data-theme="light"] .btn.primary { color:#fff; }
 :root[data-theme="light"] :is(.topbar,.nav-btn:not(.active),.table-wrap) { color:var(--text); }
 @media print { #themeToggle { display:none !important; } }
+
+.follow-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;border:0;padding:0;margin:1rem 0}
+.follow-fields label {display:grid;gap:5px}
+.factory-task p,#followHistory p {overflow-wrap:anywhere}
+.factory-metric {margin:.7rem 0;padding:.65rem;border-bottom:1px solid var(--border)}
+.factory-metric summary {cursor:pointer;font-weight:600}
+.factory-metric ul {max-height:15rem;overflow:auto;padding-left:1rem}
+@media(max-width:700px){.factory-task-action{flex-wrap:wrap}.factory-task-action .btn,.factory-metric button{min-height:44px}.follow-fields{grid-template-columns:1fr}}

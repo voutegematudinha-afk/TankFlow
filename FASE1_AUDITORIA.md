@@ -33,7 +33,13 @@ O ambiente de trabalho não possui o SDK .NET (`dotnet` não está disponível),
 - [ ] Backup, download e restauração de ZIP e DB em ambiente de teste
 - [ ] Interromper teste de restauração em diferentes etapas e verificar consistência/recuperação
 - [ ] Confirmar backup pré-restauração e log de auditoria
-- [ ] Verificar Data Book, NCR, Hold/liberação, OP e anexos após restore
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b23bd31e133ec7ae953794280b3672d1c0b9db1fe2464381eac816abffad59d0 -->
+
+- [ ] Verificar Data Books históricos, HOLD/liberação, OP e anexos após restauração.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Próxima etapa sugerida
 Corrigir/mitigar os pontos 2–4 (anexos, restauração, sessão/limitação), e estabelecer testes automatizados para a matriz de permissões e fluxos críticos.

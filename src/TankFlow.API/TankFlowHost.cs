@@ -59,7 +59,7 @@ public static class TankFlowHost
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(c =>
         {
-            c.SwaggerDoc("v1", new() { Title = "TankFlow MES + QMS API", Version = "0.3.0" });
+            c.SwaggerDoc("v1", new() { Title = "TankFlow MES + QMS API", Version = typeof(TankFlowHost).Assembly.GetName().Version?.ToString(3) });
         });
 
         var app = builder.Build();
@@ -135,8 +135,12 @@ public static class TankFlowHost
             role = NormalizeRole(role); path = path.ToLowerInvariant();
             if (role == "Admin") return true;
             if (path.StartsWith("/api/admin/")) return false;
-            if (path.StartsWith("/api/auth/change-password") || path.StartsWith("/api/custom-records/audit-log")) return true;
-            if (role == "Qualidade") return path.StartsWith("/api/inspections") || path.StartsWith("/api/quality") || path.Contains("/databook") || path.StartsWith("/api/custom-records/inspection") || path.StartsWith("/api/custom-records/quality") || path.StartsWith("/api/custom-records/databook") || path.StartsWith("/api/custom-records/procedure") || path.StartsWith("/api/custom-records/lp-form") || path.StartsWith("/api/custom-records/lp-report") || path.StartsWith("/api/attachments/inspection") || path.StartsWith("/api/attachments/databook") || path.StartsWith("/api/attachments/procedure") || path.EndsWith("/reset-rework");
+            if (method == "POST" && path == "/api/auth/change-password") return true;
+            if (path == "/api/custom-records/audit-log") return method == "POST" && role != "Somente leitura";
+            if (path.StartsWith("/api/pending/"))
+                return method == "POST" && ((role == "Operador" && path.StartsWith("/api/pending/order/"))
+                    || (role == "Qualidade" && path.StartsWith("/api/pending/doc/")));
+            if (role == "Qualidade") return path.StartsWith("/api/inspections") || path.StartsWith("/api/quality") || (path.StartsWith("/api/production-orders/") && path.EndsWith("/databook")) || path.StartsWith("/api/custom-records/inspection") || path.StartsWith("/api/custom-records/quality") || path.StartsWith("/api/custom-records/databook") || path.StartsWith("/api/custom-records/procedure") || path.StartsWith("/api/custom-records/lp-form") || path.StartsWith("/api/custom-records/lp-report") || path.StartsWith("/api/attachments/inspection") || path.StartsWith("/api/attachments/databook") || path.StartsWith("/api/attachments/procedure") || path.EndsWith("/reset-rework");
             if (role == "Operador") return method != "DELETE" && !path.EndsWith("/reset-rework") && (path == "/api/production-orders" || (path.StartsWith("/api/production-orders/") && !path.Contains("/databook")) || path.StartsWith("/api/custom-records/order-meta") || path.StartsWith("/api/custom-records/order-process") || path.StartsWith("/api/custom-records/order-labor") || path.StartsWith("/api/custom-records/order-material") || path.StartsWith("/api/custom-records/order-welder") || path.StartsWith("/api/custom-records/order-operation") || path.StartsWith("/api/custom-records/material-issue") || path.StartsWith("/api/attachments/material") || path.StartsWith("/api/attachments/order-welder") || path.StartsWith("/api/attachments/lp-report") || path.StartsWith("/api/welding/welders"));
             return false;
         }
@@ -244,6 +248,8 @@ public static class TankFlowHost
         app.MapTankFlowEndpoints(tankFlowSessions, dataBookProtector);
         app.MapTankFlowBackupEndpoints(tankFlowSessions);
         app.MapPoloQrEndpoints();
+        app.MapPendingEndpoints();
+        app.MapManagementMetrics();
 
         return app;
     }

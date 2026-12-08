@@ -11,7 +11,7 @@
     DB_TEMPLATES_KEY: 'tankflow_db_templates_v1',
     TOAST_DURATION_MS: 3500,
     VALIDITY_WARNING_DAYS: 7,
-    VERSION: '0.3.0-frontend',
+    VERSION: document.querySelector('meta[name="application-version"]')?.content,
   };
 
   // Compatibilidade com código legado

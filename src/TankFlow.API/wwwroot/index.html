@@ -2,18 +2,19 @@
 <html lang="pt-BR">
 <head>
   <base href="/" />
-  <script src="/js/theme.js?v=0.4.9"></script>
-  <link rel="icon" href="/icon-192.png?v=0.4.9" />
+  <script src="/js/theme.js?v=0.4.10"></script>
+  <link rel="icon" href="/icon-192.png?v=0.4.10" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1" />
+  <meta name="application-version" content="0.4.10" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css?v=0.4.9" />
+  <link rel="stylesheet" href="styles.css?v=0.4.10" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="TankFlow" />
-  <link rel="apple-touch-icon" href="/icon-192.png?v=0.4.9" />
+  <link rel="apple-touch-icon" href="/icon-192.png?v=0.4.10" />
 </head>
 <body>
   <div class="app">
@@ -55,7 +56,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.9</button>
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.4.10</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -183,6 +184,12 @@
             <select id="pendenciasWork" aria-label="Obra" onchange="factoryOverview.renderPending(true)">
               <option value="">Todas as obras</option><option value="PRT">PRT</option><option value="PRL">PRL</option>
             </select>
+            <input id="pendingOwner" aria-label="Filtrar por responsável" placeholder="Responsável…" oninput="factoryOverview.renderPending(true)">
+            <label>Resolver até <input type="date" id="pendingDeadline" onchange="factoryOverview.renderPending(true)"></label>
+            <select id="pendingStatus" aria-label="Situação do acompanhamento" onchange="factoryOverview.renderPending(true)">
+              <option value="">Alertas atuais</option><option value="open">Abertas</option><option value="working">Em tratamento</option>
+              <option value="resolved">Resolução registrada</option><option value="repeat">Com reabertura</option><option value="history">Todos, inclusive históricos</option>
+            </select>
           <button type="button" class="btn" onclick="document.getElementById('pendenciasSearch').value='';document.getElementById('pendenciasType').value='';document.getElementById('pendenciasWork').value='';factoryOverview.clearFilters()">Limpar filtros</button>
             <button class="btn" type="button" onclick="loadPendencias()">Atualizar</button>
           </div>
@@ -267,10 +274,14 @@
       <section id="view-opimage" class="view">
         <div class="panel">
           <h3>Painel PCP — Controle de ordens (TV 1920×1080)</h3>
-          <p class="muted">A imagem mostra até 32 OPs ativas, incluindo ordens em espera (HOLD). OPs concluídas saem do painel. Use <strong>Baixar imagem PNG</strong> para exibir em tela cheia.</p>
+          <p class="muted">Cada página mostra até 32 OPs ativas, incluindo ordens em espera (HOLD). Use os botões para navegar e baixar cada página em PNG.</p>
           <div class="toolbar">
             <button class="btn primary" onclick="loadOpImageBoard()">Atualizar imagem</button>
-            <button class="btn success" onclick="downloadOpImageBoard()">Baixar imagem PNG (1920×1080)</button>
+            <button type="button" class="btn" id="opBoardPrev" onclick="moveOpBoardPage(-1)" disabled>Anterior</button>
+            <span id="opBoardPage" aria-live="polite">Página 1 de 1</span>
+            <button type="button" class="btn" id="opBoardNext" onclick="moveOpBoardPage(1)" disabled>Próxima</button>
+            <label><input type="checkbox" id="opBoardAuto" onchange="setOpBoardAuto()" /> Alternar páginas automaticamente</label>
+            <button class="btn success" onclick="downloadOpImageBoard()">Baixar esta página em PNG (1920×1080)</button>
           </div>
           <div class="op-image-preview"><canvas id="opImageCanvas" aria-label="Controle de ordens de produção"></canvas></div>
           <div id="opImageBoardInfo" class="muted"></div>
@@ -501,18 +512,19 @@
   </div>
 
   <!-- TankFlow Frontend modular (v0.3) -->
-  <script src="js/config.js?v=20261125-loginfix3"></script>
+  <script src="js/config.js?v=0.4.10"></script>
   <script src="js/utils.js?v=20261125-loginfix3"></script>
   <script src="js/ui.js?v=20261125-loginfix3"></script>
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/factory-overview.js?v=0.4.9"></script>
-  <script src="js/polo-qr.js?v=0.4.9"></script>
-  <script src="js/app.main.js?v=0.4.9"></script>
+  <script src="js/pending-followup.js?v=0.4.10"></script>
+  <script src="js/factory-overview.js?v=0.4.10"></script>
+  <script src="js/polo-qr.js?v=0.4.10"></script>
+  <script src="js/app.main.js?v=0.4.10"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
-  <script src="js/search.js?v=0.4.9"></script>
+  <script src="js/search.js?v=0.4.10"></script>
   <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
 
   <script>

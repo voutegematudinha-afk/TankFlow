@@ -1,4 +1,10 @@
-TankFlow 5.5 — correção adicional de acesso e fluxo da Central NCR
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0f20ef18b2f1caa142b0a749b66a0e8269d07de0c3a355306cde3dbd67c41fa1 -->
+
+Registro histórico da versão 5.5 — Central NCR descontinuada. As instruções abaixo descrevem aquela versão.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Alterações:
 - Normalização de aliases de perfil de qualidade (QA/QC/QMS/Quality Assurance/Quality Control) no backend e na autorização client-side.

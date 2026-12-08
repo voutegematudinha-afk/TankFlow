@@ -35,6 +35,7 @@ function clientRoleCanWrite(path,method){
   if(!['POST','PUT','PATCH','DELETE'].includes(String(method||'GET').toUpperCase()))return true;
   const role=normalizedRole();if(role==='admin')return true;if(role==='leitura')return false;
   const p=String(path||'').toLowerCase();
+  if (mPendingWrite(p, method, role)) return true;
   if(role==='qualidade'){
     if(p.startsWith('/api/inspections')||p.startsWith('/api/quality')||(p.includes('/databook')&&p.startsWith('/api/production-orders'))||p.endsWith('/reset-rework'))return true;
     if(p.startsWith('/api/custom-records/')){const type=p.split('/')[3]||'';return ['inspection','inspections','quality','quality-record','databook','databook-model','procedure'].includes(type);}
@@ -49,6 +50,11 @@ function clientRoleCanWrite(path,method){
     return false;
   }
   return false;
+}
+function mPendingWrite(path, method, role){
+  return method === 'POST' && (path === '/api/custom-records/audit-log' ||
+    (role === 'operador' && path.startsWith('/api/pending/order/')) ||
+    (role === 'qualidade' && path.startsWith('/api/pending/doc/')));
 }
 function assertCanWrite(){if(normalizedRole()==='leitura'){if(typeof toast==='function')toast('Perfil somente leitura: alterações bloqueadas.',false);return false;}return true;}
 
@@ -281,6 +287,7 @@ const _apiOriginal=null;
 
 document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {toggleSidebar(false);
   if(opBoardRefreshTimer){clearInterval(opBoardRefreshTimer);opBoardRefreshTimer=null;}
+  stopOpBoardAuto();
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   btn.classList.add('active');
@@ -380,7 +387,7 @@ async function loadOrders(){
     toast('Erro ao listar OPs: ' + e.message, false);
   }
 }
-async function showOrder(id){try{const o=await api(`/api/production-orders/${id}`);const el=document.getElementById('orderDetail');if(!el)throw new Error('Área de detalhes não encontrada');el.classList.remove('hidden');el.style.display='block';const meta=o.customMetadata||{};const processes=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(id));const laborEntries=await api('/api/custom-records/order-labor?parentId='+encodeURIComponent(id)).catch(()=>[]);const auditRecords=await api('/api/custom-records/audit-log?parentId='+encodeURIComponent(id)).catch(()=>[]);const orderStates=await api('/api/custom-records/archive-state');const isClosed=orderStates.some(st=>st.parentId===id&&st.status==='closed');const notStarted=isNotStarted({dateStart:(meta&&(meta.dateStart||meta.DateStart))||o.dateStart||o.plannedStartDate});const isProcessReadOnly=isClosed||o.status==='Completed'||notStarted;const processHtml=processes.map(p=>{const done=p.status==='Concluído',approved=p.approval==='Aprovado',started=!!p.startedAt;return `<div class="list-item"><strong>${p.processName||'Processo sem nome'}</strong><span>${p.description||''} · ${p.status||'Pendente'} · ${p.approval||'Não aprovado'}<br>Início: ${formatDateTime(p.startedAt||p.createdAt)} · Fim: ${formatDateTime(p.endedAt)}</span>${!isProcessReadOnly&&!started?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','started')">Iniciar</button>`:''}${!isProcessReadOnly&&!done?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','completed')">Concluir</button>`:''}${!isProcessReadOnly&&!approved?`<button class="btn sm success" onclick="updateOrderProcess('${p.id}','${id}','approved')">Aprovar</button>`:''}${!isProcessReadOnly?`<button class="btn sm danger" onclick="deleteOrderProcess('${p.id}','${id}')">Excluir</button>`:''}</div>`}).join('');const laborList=Array.isArray(laborEntries)?laborEntries:[];
+async function showOrder(id){try{const o=await api(`/api/production-orders/${id}`);const el=document.getElementById('orderDetail');if(!el)throw new Error('Área de detalhes não encontrada');el.classList.remove('hidden');el.style.display='block';const meta=o.customMetadata||{};const processes=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(id));const laborEntries=await api('/api/custom-records/order-labor?parentId='+encodeURIComponent(id)).catch(()=>[]);const auditRecords=await api('/api/custom-records/audit-log?parentId='+encodeURIComponent(id)).catch(()=>[]);const orderStates=await api('/api/custom-records/archive-state');const isClosed=orderStates.some(st=>st.parentId===id&&st.status==='closed');const notStarted=isNotStarted({dateStart:(meta&&(meta.dateStart||meta.DateStart))||o.dateStart||o.plannedStartDate});const isProcessReadOnly=isClosed||o.status==='Completed'||notStarted;const processHtml=processes.map(p=>{const done=p.status==='Concluído',approved=p.approval==='Aprovado',started=!!p.startedAt;return `<div class="list-item"><strong>${p.processName||'Processo sem nome'}</strong><span>${p.description||''} · ${p.status||'Pendente'} · ${p.approval||'Não aprovado'}${p.plannedEnd?' · Previsto: '+datePt(p.plannedEnd):''}<br>Início: ${formatDateTime(p.startedAt||p.createdAt)} · Fim: ${formatDateTime(p.endedAt)}</span>${!isProcessReadOnly&&!started?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','started')">Iniciar</button>`:''}${!isProcessReadOnly&&!done?`<button class="btn sm" onclick="updateOrderProcess('${p.id}','${id}','completed')">Concluir</button>`:''}${!isProcessReadOnly&&!approved?`<button class="btn sm success" onclick="updateOrderProcess('${p.id}','${id}','approved')">Aprovar</button>`:''}${!isProcessReadOnly?`<button class="btn sm danger" onclick="deleteOrderProcess('${p.id}','${id}')">Excluir</button>`:''}</div>`}).join('');const laborList=Array.isArray(laborEntries)?laborEntries:[];
 const laborTotal=laborList.reduce((s,r)=>s+(parseFloat(r.hours||r.Hours||0)||0),0);
 const laborCostTotal=laborList.reduce((s,r)=>{const h=parseFloat(r.hours||r.Hours||0)||0;const rate=parseFloat(r.hourlyRate??r.rate??0)||0;const c=parseFloat(r.totalCost??r.total??(h*rate))||0;return s+c;},0);
 const laborHtml=laborList.map(r=>{
@@ -400,14 +407,19 @@ const laborHtml=laborList.map(r=>{
   return '<div class="list-item"><strong>'+who+'</strong><span>'+role+' · '+hrs+' h'+rateTxt+costTxt+dayTxt+notesTxt+'</span>'+delBtn+'</div>';
 }).join('');
 const auditHtml=(auditRecords||[]).slice().sort((a,b)=>String(b.at||b.timestamp||'').localeCompare(String(a.at||a.timestamp||''))).map(a=>`<div class=\"list-item\"><strong>${escapeAssetText(a.action||a.Action||'Alteração')}</strong><span>${escapeAssetText(a.user||a.User||'Usuário')} · ${escapeAssetText(a.role||a.Role||'')} · ${formatDateTime(a.at||a.timestamp)}</span><small>${escapeAssetText(a.detail||a.Detail||a.method||'')}</small></div>`).join('');const dateStart=meta.dateStart||o.actualStartDate||o.plannedStartDate,dateEnd=meta.dateEnd||o.actualEndDate||o.plannedEndDate;el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px"><div><h3 style="color:var(--text);margin:0">${escapeAssetText(o.orderNumber||'OP')} — ${escapeAssetText(o.productDescription||o.productCode||'')}</h3><div class="toolbar factory-op-links">${!isClosed&&!['Completed','Cancelled'].includes(o.status)&&clientRoleCanWrite('/api/production-orders/'+o.id+'/planning','PATCH')?`<button type="button" class="btn sm" onclick="editOrderSchedule('${o.id}')">Editar OP</button>`:''}<button type="button" class="btn sm" onclick="openDataBookFromOverview('${o.id}')">Documentos Data Book</button><button type="button" class="btn sm" onclick="openOrderPendencias('${escapeAssetText(o.id)}')">Pendências desta OP</button></div><div style="color:var(--muted);margin-top:6px;font-size:13px">Cliente: ${o.customerName||'—'} · Status: ${badge(o.status)} · Obra: <span class="project-work-badge ${meta.projectWork==='PRL'?'prl':'prt'}">${escapeAssetText(meta.projectWork||'—')}</span><br>OC: ${meta.purchaseOrder||'—'} · Responsável: ${meta.responsible||'—'} · Início: ${datePt(dateStart)} · Fim: ${datePt(dateEnd)}${!meta.projectWork&&!isReadonly()?`<br><button class="btn sm" onclick="setOrderProjectWork('${o.id}')">Definir obra PRT/PRL</button>`:''}${o.holdReason&&o.holdReason!=='None'?` · Hold: <strong>${o.holdReason}</strong> — ${o.holdNotes||''}`:''}</div></div><div>${(!isClosed&&o.status!=='Completed'&&processes.length>0&&processes.every(p=>p.status==='Concluído'&&p.approval==='Aprovado'))?`<button class="btn sm primary" onclick="completeOrder('${o.id}')">Concluir OP e mover para concluídas</button>`:''}<button class="btn sm" onclick="closeOrderDetail()">Fechar</button></div></div><section class="panel"><h3>Processos realizados</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderProcess('${o.id}')">+ Adicionar processo</button>`:notStarted?`<span class="badge Draft">OP NÃO INICIADA · INICIE A OP PARA ADICIONAR PROCESSOS</span>`:`<span class="badge Completed">PROCESSOS BLOQUEADOS · SOMENTE LEITURA</span>`}<div class="list">${processHtml||'<small class="muted">Nenhum processo cadastrado nesta OP.</small>'}</div></section><section class="panel"><h3>Mão de obra · quem trabalhou</h3>${!isProcessReadOnly?`<button class="btn sm primary" onclick="addOrderLabor('${o.id}')">+ Registrar horas</button>`:''}<div class="muted" style="margin:8px 0">Total apontado: <strong>${laborTotal} h</strong> · <strong>${(typeof formatBRL==='function'?formatBRL(laborCostTotal):('R$ '+Number(laborCostTotal||0).toFixed(2)))}</strong> · ${laborList.length} registro(s)</div><div class="list">${laborHtml||'<small class="muted">Nenhum apontamento de horas nesta OP.</small>'}</div></section><section class="panel"><h3>Materiais e rastreabilidade</h3>${clientRoleCanWrite('/api/custom-records/order-material','POST')&&!isProcessReadOnly?`<button class="btn sm primary" onclick="addMaterialToOrder('${o.id}')">+ Adicionar material</button>`:''}<div id="materials-${o.id}" class="list"></div></section><section class="panel"><h3>Checklist de Data Book</h3><div id="db-checklist-${o.id}" class="db-checklist-host"><small class="muted">Carregando checklist…</small></div></section><section class="panel"><h3>Histórico de alterações · Auditoria</h3><div class="list">${auditHtml||'<small class="muted">Nenhuma alteração registrada para esta OP.</small>'}</div></section>`;await renderOrderMaterials(id);try{if(typeof renderDataBookChecklist==='function')renderDataBookChecklist(o.id,'db-checklist-'+o.id);}catch(_){}el.scrollIntoView({behavior:'smooth'});}catch(e){toast('Erro ao carregar OP: '+e.message,false);}}
-async function addOrderProcess(orderId){document.getElementById('modalContent').innerHTML=`<h2>Adicionar processo</h2><div class="form-group"><label>Nome do processo</label><input id="proc-name" placeholder="Ex.: corte, montagem, soldagem" /></div><div class="form-group"><label>Descrição / observações</label><input id="proc-desc" /></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="submitOrderProcess('${orderId}')">Salvar</button></div>`;document.getElementById('modal').classList.remove('hidden');}
-async function submitOrderProcess(orderId){const processName=document.getElementById('proc-name')?.value?.trim();if(!processName){toast('Informe o nome do processo',false);return;}const description=document.getElementById('proc-desc')?.value||'';try{setLoading(true);await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:orderId,processName,description,status:'Pendente',approval:'Não aprovado',createdAt:new Date().toISOString()})});closeModal();toast('Processo adicionado');showOrder(orderId);logAudit('processo_adicionado',orderId,processName);}catch(e){toast(e.message,false);}finally{setLoading(false);}}
+async function addOrderProcess(orderId){document.getElementById('modalContent').innerHTML=`<h2>Adicionar processo</h2><div class="form-group"><label>Nome do processo</label><input id="proc-name" placeholder="Ex.: corte, montagem, soldagem" /></div><div class="form-group"><label>Descrição / observações</label><input id="proc-desc" /></div><div class="form-group"><label for="proc-end">Conclusão prevista (opcional)</label><input type="date" id="proc-end"></div><div class="form-actions"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn primary" onclick="submitOrderProcess('${orderId}')">Salvar</button></div>`;document.getElementById('modal').classList.remove('hidden');}
+async function submitOrderProcess(orderId){const processName=document.getElementById('proc-name')?.value?.trim();if(!processName){toast('Informe o nome do processo',false);return;}const description=document.getElementById('proc-desc')?.value||'';try{setLoading(true);await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify({id:crypto.randomUUID(),parentId:orderId,processName,description,plannedEnd:document.getElementById('proc-end').value||null,status:'Pendente',approval:'Não aprovado',createdAt:new Date().toISOString()})});closeModal();toast('Processo adicionado');showOrder(orderId);logAudit('processo_adicionado',orderId,processName);}catch(e){toast(e.message,false);}finally{setLoading(false);}}
 async function updateOrderProcess(recordId,orderId,action){try{const records=await api('/api/custom-records/order-process?parentId='+encodeURIComponent(orderId));const p=records.find(x=>x.id===recordId);if(!p)return;const now=new Date().toISOString();const update={...p,status:action==='completed'?'Concluído':p.status,approval:action==='approved'?'Aprovado':p.approval,startedAt:action==='started'?(p.startedAt||now):p.startedAt,endedAt:action==='completed'?now:p.endedAt,updatedAt:now};await api('/api/custom-records/order-process',{method:'POST',body:JSON.stringify(update)});toast(action==='started'?'Processo iniciado':action==='completed'?'Processo concluído':'Processo aprovado');showOrder(orderId);}catch(e){toast(e.message,false);}}
 async function deleteOrderProcess(recordId,orderId){if(!(await modalConfirm('Excluir este processo?')))return;try{await api(`/api/custom-records/order-process/${recordId}`,{method:'DELETE'});toast('Processo excluído');showOrder(orderId);}catch(e){toast(e.message,false);}}
 async function deleteProductionOrder(id){if(isReadonly()){toast('Modo leitura: exclusão bloqueada',false);return;}if(!(await modalConfirm('Excluir esta OP permanentemente? Os registros e anexos associados também serão excluídos.','Excluir OP')))return;try{setLoading(true);await api(`/api/production-orders/${id}`,{method:'DELETE'});toast('OP excluída');logAudit('op_excluida',id,'Exclusão permanente');document.getElementById('orderDetail')?.classList.add('hidden');loadOrders();loadDashboard();loadCompletedOrders();loadOrders();refreshCurrentView();}catch(e){toast(e.message,false);}finally{setLoading(false);}}
 async function releaseOrder(id){try{await api(`/api/production-orders/${id}/release`,{method:'POST'});toast('OP liberada');loadOrders();loadDashboard();}catch(e){toast(e.message,false);}}
 async function startOp(orderId,opId){try{await api(`/api/production-orders/${orderId}/operations/${opId}/start`,{method:'POST',body:JSON.stringify({operatorId:'OPER-UI',productionOrderId:orderId,operationId:opId})});toast('Operação iniciada');showOrder(orderId);}catch(e){toast(e.message,false);}}
-async function completeOp(orderId,opId){try{await api(`/api/production-orders/${orderId}/operations/${opId}/complete`,{method:'POST',body:JSON.stringify({actualHours:4,productionOrderId:orderId,operationId:opId})});toast('Operação concluída');showOrder(orderId);}catch(e){toast(e.message,false);}}
+async function completeOp(orderId,opId){try{
+ const input=await modalPrompt('Quantas horas foram realizadas nesta operação?');
+ if(input===null)return;
+ const actualHours=Number(input.trim().replace(',','.'));
+ if(!input.trim() || !Number.isFinite(actualHours) || actualHours<0 || actualHours>100000){toast('Informe horas entre 0 e 100.000.',false);return;}
+ await api(`/api/production-orders/${orderId}/operations/${opId}/complete`,{method:'POST',body:JSON.stringify({actualHours,productionOrderId:orderId,operationId:opId})});toast('Operação concluída');showOrder(orderId);}catch(e){toast(e.message,false);}}
 async function doInspection(orderId,opId,passed){let failureDescription=null;if(!passed){failureDescription=await modalPrompt('Descreva a não conformidade:','Defeito detectado na inspeção');if(failureDescription===null)return;}try{await api('/api/inspections',{method:'POST',body:JSON.stringify({productionOrderId:orderId,operationId:opId,inspectionType:'Visual + LP',passed,inspectorId:'INSP-UI',failureDescription})});toast(passed?'Inspeção aprovada':'Inspeção reprovada — OP colocada em Hold');showOrder(orderId);loadOrders();loadDashboard();}catch(e){toast(e.message,false);}}
 async function completeOrder(id){try{await api(`/api/production-orders/${id}/complete`,{method:'POST'});toast('OP finalizada');document.getElementById('orderDetail')?.classList.add('hidden');loadOrders();loadDashboard();loadCompletedOrders();}catch(e){toast(e.message,false);}}
 async function genDataBook(id){try{const r=await api(`/api/production-orders/${id}/databook`,{method:'POST'});toast('Data Book gerado: '+r.id);loadDataBooks();}catch(e){toast(e.message,false);}}
@@ -1422,8 +1434,12 @@ function opBoardRoundRect(ctx,x,y,w,h,r){
   ctx.arcTo(x,y,x+w,y,rr);
   ctx.closePath();
 }
+const opBoardPageSize=32;
 let opBoardLoad=0;
 let opBoardLogo;
+let opBoardSnapshot=null;
+let opBoardPage=0;
+let opBoardSlideTimer=null;
 function loadOpBoardLogo(){
   if(!opBoardLogo){
     const image=new Image();
@@ -1458,14 +1474,53 @@ async function loadOpImageBoard(){
     // Ordenar: atrasadas, em andamento, hold, não iniciada
     const orderRank={ 'Atrasada':0,'Em hold':1,'Em andamento':2,'Não iniciada':3 };
     rows.sort((a,b)=>(orderRank[a.status]??9)-(orderRank[b.status]??9)||String(a.os).localeCompare(String(b.os),'pt-BR'));
-    const visible=renderOpImageBoard(rows,logo);
-    const info=document.getElementById('opImageBoardInfo');
-    if(info) info.textContent=`Atualizado em ${new Date().toLocaleString('pt-BR')} · ${visible<rows.length?`${visible} de ${rows.length} ordens exibidas`:`${rows.length} ordem(ns)`} · 1920×1080`;
+    opBoardSnapshot={rows,logo,updated:new Date(),stale:false};
+    showOpBoardPage();
+    setOpBoardAuto();
   }catch(e){
+    if(load!==opBoardLoad) return;
+    if(opBoardSnapshot){
+      opBoardSnapshot.stale=true;
+      showOpBoardPage();
+    }else{
+      document.getElementById('opImageBoardInfo').textContent='Não foi possível carregar as OPs. Use Atualizar imagem para tentar novamente.';
+    }
     toast('Erro ao atualizar painel de OPs: '+e.message,false);
   }
 }
-function renderOpImageBoard(rows, logo){
+function showOpBoardPage(){
+  if(!opBoardSnapshot) return;
+  const {rows,logo,updated,stale}=opBoardSnapshot;
+  const pages=Math.max(1,Math.ceil(rows.length/opBoardPageSize));
+  opBoardPage=Math.max(0,Math.min(opBoardPage,pages-1));
+  const visible=renderOpImageBoard(rows,logo,opBoardPage,updated);
+  document.getElementById('opBoardPage').textContent=`Página ${opBoardPage+1} de ${pages}`;
+  document.getElementById('opBoardPrev').disabled=opBoardPage===0;
+  document.getElementById('opBoardNext').disabled=opBoardPage>=pages-1;
+  const info=document.getElementById('opImageBoardInfo');
+  info.textContent=`${stale?'Falha na atualização. Dados da última consulta em ':'Atualizado em '}${updated.toLocaleString('pt-BR')} · ${visible} nesta página · ${rows.length} no total · 1920×1080`;
+}
+function moveOpBoardPage(delta){
+  if(!opBoardSnapshot) return;
+  opBoardPage+=delta;
+  showOpBoardPage();
+}
+function stopOpBoardAuto(){
+  if(opBoardSlideTimer){clearInterval(opBoardSlideTimer);opBoardSlideTimer=null;}
+  const toggle=document.getElementById('opBoardAuto');
+  if(toggle)toggle.checked=false;
+}
+function setOpBoardAuto(){
+  if(opBoardSlideTimer){clearInterval(opBoardSlideTimer);opBoardSlideTimer=null;}
+  const toggle=document.getElementById('opBoardAuto');
+  if(!toggle?.checked || !opBoardSnapshot || opBoardSnapshot.rows.length<=opBoardPageSize) return;
+  opBoardSlideTimer=setInterval(()=>{
+    const pages=Math.max(1,Math.ceil(opBoardSnapshot.rows.length/opBoardPageSize));
+    opBoardPage=(opBoardPage+1)%pages;
+    showOpBoardPage();
+  },15000);
+}
+function renderOpImageBoard(rows, logo, page=0, updatedAt=new Date()){
   const canvas=document.getElementById('opImageCanvas');
   if(!canvas) return 0;
   canvas.width=1920;
@@ -1476,8 +1531,10 @@ function renderOpImageBoard(rows, logo){
   const rowsY=top+headerH+4;
   const rowSpace=footerY-rowsY-4;
   const minRowH=27;
-  const rowH=Math.max(minRowH,Math.min(60,Math.floor(rowSpace/Math.max(rows.length,1))));
-  const visibleRows=rows.slice(0,Math.floor(rowSpace/rowH));
+  const pages=Math.max(1,Math.ceil(rows.length/opBoardPageSize));
+  const pageIndex=Math.max(0,Math.min(page,pages-1));
+  const visibleRows=rows.slice(pageIndex*opBoardPageSize,(pageIndex+1)*opBoardPageSize);
+  const rowH=Math.max(minRowH,Math.min(60,Math.floor(rowSpace/Math.max(visibleRows.length,1))));
   const compact=rowH<43;
   const font='Segoe UI, Arial, sans-serif';
 
@@ -1541,7 +1598,7 @@ function renderOpImageBoard(rows, logo){
   }
   text('PLANEJAMENTO E CONTROLE DE PRODUÇÃO',208,29,20,'#cbd8e6',650);
   text('Controle de ordens de produção',208,67,42,'#ffffff',750);
-  const updated=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+  const updated=updatedAt.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   rightText('ÚLTIMA ATUALIZAÇÃO',right,31,18,'#cbd8e6',650);
   rightText(updated,right,62,24,'#ffffff',650);
 
@@ -1599,15 +1656,15 @@ function renderOpImageBoard(rows, logo){
   ctx.fillStyle='#132438';
   ctx.fillRect(0,footerY,width,height-footerY);
   text(`TOTAL DE ORDENS NO PAINEL: ${rows.length}`,left,footerY+(height-footerY)/2,24,'#ffffff',700);
-  if(visibleRows.length<rows.length){
-    text(`Exibindo ${visibleRows.length} de ${rows.length} ordens nesta imagem`,left+610,footerY+(height-footerY)/2,22,'#fcd5b4',650);
+  if(pages>1){
+    text(`PÁGINA ${pageIndex+1} DE ${pages}  ·  ORDENS ${pageIndex*opBoardPageSize+1}–${pageIndex*opBoardPageSize+visibleRows.length}`,left+610,footerY+(height-footerY)/2,22,'#fcd5b4',650);
   }
   rightText('TANKFLOW  ·  1920 × 1080',right,footerY+(height-footerY)/2,20,'#cbd8e6',650);
   canvas.dataset.ready='true';
   return visibleRows.length;
 }
 
-function downloadOpImageBoard(){const canvas=document.getElementById('opImageCanvas');if(!canvas||canvas.dataset.ready!=='true'){toast('Atualize o painel antes de baixar.',false);return;}canvas.toBlob(blob=>{if(!blob){toast('Não foi possível gerar a imagem. Tente atualizar o painel.',false);return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.download=`TankFlow_OPs_${new Date().toISOString().slice(0,10)}.png`;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}
+function downloadOpImageBoard(){const canvas=document.getElementById('opImageCanvas');if(!canvas||canvas.dataset.ready!=='true'||!opBoardSnapshot){toast('Atualize o painel antes de baixar.',false);return;}const page=opBoardPage+1,pages=Math.max(1,Math.ceil(opBoardSnapshot.rows.length/opBoardPageSize));canvas.toBlob(blob=>{if(!blob){toast('Não foi possível gerar a imagem. Tente atualizar o painel.',false);return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.download=`TankFlow_OPs_pagina-${page}-de-${pages}_${new Date().toISOString().slice(0,10)}.png`;a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);},'image/png');}
 // Atualização periódica automática do painel
 let opBoardRefreshTimer=null;
 // ===== Relatórios de calibração de máquinas de solda por TAG =====
