@@ -2025,3 +2025,13 @@ body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChi
 .floor-fields label { display:grid; gap:.3rem; }
 .floor-fields :is(input,textarea,select) { min-width:0; width:100%; box-sizing:border-box; }
 .floor-route :is(button,input,select,summary) { min-height:44px; }
+
+#intelRoot {display:grid;gap:.8rem;min-width:0;overflow-wrap:anywhere}
+#intelRoot summary {cursor:pointer;font-weight:600;padding:.6rem}
+#intelRoot .btn {margin:.2rem;min-height:42px}
+.intel-form {display:grid;gap:.7rem}
+.intel-form label {display:grid;gap:.3rem}
+.intel-form :is(textarea,input) {width:100%;box-sizing:border-box}
+.intel-results {max-height:28rem;overflow:auto;padding-left:1.5rem}
+.intel-results li {padding:.5rem;border-bottom:1px solid var(--border)}
+#intelRoot details label {display:block;padding:.4rem}

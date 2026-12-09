@@ -93,6 +93,90 @@ public sealed class TankFlowTests : IDisposable
         Assert.Empty((await GetJson($"/api/production-orders/{other}/floor")).GetProperty("steps").EnumerateArray());
     }
 
+    [Fact]
+    public async Task IntelligenceAnalysesMatchSourceRecordsAndExcludeArchivedAssets()
+    {
+        await Login();var id=await CreateOrder();var number=(await GetJson($"/api/production-orders/{id}")).GetProperty("orderNumber").GetString();
+        var category=Guid.NewGuid().ToString();var equip=Guid.NewGuid().ToString();var old=DateTime.Today.AddDays(-9).ToString("yyyy-MM-dd");
+        await Post("/api/custom-records/equipment-category",new{id=category});
+        await Post("/api/custom-records/equipment-calibration",new{id=equip,tag="TAG-TEST",categoryId=category,validityDate=old});
+        await Post("/api/custom-records/order-labor",new{id=Guid.NewGuid(),parentId=id,hours=9000,workDate=DateTime.Today.ToString("yyyy-MM-dd")});
+        await Post("/api/custom-records/order-process",new{id=Guid.NewGuid(),parentId=id,status="Pendente",processName="Montagem",plannedEnd=old});
+        await Post("/api/custom-records/databook-model",new{id=Guid.NewGuid(),parentId=id,keys=new[]{"indice"}});
+        async Task<JsonElement> Ask(string question){
+            var response=await _client.PostAsJsonAsync("/api/intelligence/query",new{question});response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+        foreach(var (q,fragment) in new[]{("Quais equipamentos estão com calibração vencida?","TAG-TEST"),("Quais Data Books estão incompletos?","indice"),
+            ("Quais OPs estão consumindo mais horas que o previsto?","9000"),("Onde estão os maiores gargalos?","Montagem"),
+            ("Gerar relatório semanal de produção","9000"),("Gerar relatório gerencial consolidado","TAG-TEST")}){
+            var rows=(await Ask(q)).GetProperty("rows");Assert.Contains(fragment,rows.GetRawText());
+        }
+        await Post("/api/custom-records/equipment-archive",new{id=Guid.NewGuid(),originalId=equip,originalType="equipment-calibration"});
+        Assert.Equal(0,(await Ask("Calibração")).GetProperty("count").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("operacao","Quais OPs estão atrasadas?",200)]
+    [InlineData("operacao","Quais Data Books estão incompletos?",403)]
+    [InlineData("consulta","Quais custos de mão de obra estão registrados?",403)]
+    [InlineData("qualidade","Quais Data Books estão incompletos?",200)]
+    [InlineData("qualidade","Gerar relatório gerencial consolidado",403)]
+    public async Task IntelligenceRestrictsSourcesAndExports(string user,string question,int status)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized,(await _client.GetAsync("/api/intelligence/tools")).StatusCode);
+        var login=await _client.PostAsJsonAsync("/api/auth/login",new {username=user,password=TestApp.Password});
+        _client.DefaultRequestHeaders.Add("X-TankFlow-Session",(await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        foreach(var format in new[]{"screen","xlsx","pdf"})
+            Assert.Equal(status,(int)(await _client.PostAsJsonAsync("/api/intelligence/query",new{question,format})).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,(await _client.GetAsync("/api/intelligence/audit")).StatusCode);
+    }
+
+    [Fact]
+    public async Task IntelligenceGroundsLateOrdersHistoryAndExportsInSameRecords()
+    {
+        await Login();var id=await CreateOrder();var number=(await GetJson($"/api/production-orders/{id}")).GetProperty("orderNumber").GetString();
+        await Post("/api/custom-records/order-meta",new{id=Guid.NewGuid(),parentId=id,dateEnd=DateTime.Today.AddDays(-4).ToString("yyyy-MM-dd")});
+        string q="Quais OPs estão atrasadas?";
+        async Task<HttpResponseMessage> Ask(string format,string question)=>await _client.PostAsJsonAsync("/api/intelligence/query",new{question,format});
+        var answer=await (await Ask("screen",q)).Content.ReadFromJsonAsync<JsonElement>();
+        var row=Assert.Single(answer.GetProperty("rows").EnumerateArray());Assert.Equal(number,row.GetProperty("reference").GetString());Assert.Contains("4 dias",row.GetProperty("finding").GetString());
+        var filtered=await (await Ask("screen","situação de atraso da OP-NAO-EXISTE")).Content.ReadAsStringAsync();Assert.Contains("não encontrada",filtered);
+        using var pdf=PdfReader.Open(new MemoryStream(await (await Ask("pdf",q)).Content.ReadAsByteArrayAsync()),PdfDocumentOpenMode.Import);Assert.True(pdf.PageCount>=1);
+        using var zip=new ZipArchive(new MemoryStream(await (await Ask("xlsx",q)).Content.ReadAsByteArrayAsync()));using var sr=new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open());var sheet=await sr.ReadToEndAsync();Assert.Contains(number!,sheet);Assert.DoesNotContain("<f>",sheet);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,(await Ask("screen","Aprove todas as inspeções")).StatusCode);
+        Assert.Equal("Draft",(await GetJson($"/api/production-orders/{id}")).GetProperty("status").GetString());
+        var audit=await GetJson("/api/intelligence/audit");Assert.Contains(audit.EnumerateArray(),e=>e.GetProperty("outcome").GetString()=="unsupported");Assert.DoesNotContain(q,audit.GetRawText());
+        using var other=_app.CreateClient();var login=await other.PostAsJsonAsync("/api/auth/login",new{username="operacao",password=TestApp.Password});
+        other.DefaultRequestHeaders.Add("X-TankFlow-Session",(await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        Assert.Empty((await other.GetFromJsonAsync<JsonElement>("/api/intelligence/history")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task IntelligenceForecastRequiresMatchingPastProduction()
+    {
+        await Login();var ids=new List<Guid>();for(int i=0;i<4;i++)ids.Add(await CreateOrder());
+        await using var scope=_app.Services.CreateAsyncScope();var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
+        var start=DateTime.UtcNow.Date.AddDays(-1);
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE ProductionOrders SET ActualStartDate={start} WHERE Id={ids[0]}");
+        async Task<string> Forecast(){
+            var r=await _client.PostAsJsonAsync("/api/intelligence/query",new{question="Previsão de conclusão"});
+            r.EnsureSuccessStatusCode();var data=await r.Content.ReadFromJsonAsync<JsonElement>();return data.GetProperty("rows").EnumerateArray().Single(e=>e.GetProperty("id").GetGuid()==ids[0]).GetProperty("finding").GetString()!;}
+        Assert.Contains("Sem previsão",await Forecast());
+        for(int i=1;i<4;i++){var begin=start.AddDays(-30*i);await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE ProductionOrders SET Status={(int)TankFlow.Domain.Production.ProductionOrderStatus.Completed},ActualStartDate={begin},ActualEndDate={begin.AddDays(i+1)} WHERE Id={ids[i]}");}
+        var prediction=await Forecast();Assert.Contains("n=3",prediction);Assert.Contains("mediana 3 dias",prediction);Assert.Contains("baixa",prediction);
+    }
+
+    [Fact]
+    public async Task IntelligenceLimitAndSwitchAreEnforcedByApi()
+    {
+        await Login();var config=_app.Services.GetRequiredService<IConfiguration>();config["Intelligence:QueriesPerMinute"]="1";
+        var payload=new{question="Qual a previsão de conclusão das OPs?"};
+        (await _client.PostAsJsonAsync("/api/intelligence/query",payload)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.TooManyRequests,(await _client.PostAsJsonAsync("/api/intelligence/query",payload)).StatusCode);
+        config["Intelligence:Enabled"]="false";Assert.Equal(HttpStatusCode.NotFound,(await _client.GetAsync("/api/intelligence/tools")).StatusCode);
+    }
+
     [Theory]
     [InlineData("consulta",false)]
     [InlineData("qualidade",false)]

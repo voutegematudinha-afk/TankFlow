@@ -1,3 +1,4 @@
+using TankFlow.API.Intelligence;
 using System.Text;
 using System.Security.Cryptography;
 using System.Collections.Concurrent;
@@ -1059,11 +1060,11 @@ app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m
 // ==================== DATA BOOK ====================
 
 // The package and the operational summary use the same attachment rules.
-async Task<List<(string OrderId, string Category, string Name, string Stored)>> LoadDataBookFiles(Guid? orderId = null, bool includeUnavailable = false)
+async Task<List<(string OrderId, string Category, string Name, string Stored)>> LoadDataBookFiles(Guid? orderId = null, bool includeUnavailable = false, int? limit=null, CancellationToken ct=default)
 {
     using var scope = app.Services.CreateScope();
     var conn = scope.ServiceProvider.GetRequiredService<TankFlowDbContext>().Database.GetDbConnection();
-    await conn.OpenAsync();
+    await conn.OpenAsync(ct);
     await using var cmd = conn.CreateCommand();
     var directFilter = orderId.HasValue ? " AND a.ParentId=$id" : "";
     var linkedFilter = orderId.HasValue ? " AND r.ParentId=$id" : "";
@@ -1084,11 +1085,14 @@ async Task<List<(string OrderId, string Category, string Name, string Stored)>> 
            OR (r.RecordType='order-welder' AND a.ParentType='order-welder' AND UPPER(a.Category) IN ('EPS','RQPS','CQS'))
            OR (r.RecordType='lp-report' AND a.ParentType='lp-report'))
         """ + linkedFilter + " ORDER BY SourcePriority, UploadedAt, StoredName";
+    if(limit.HasValue){cmd.CommandText+=" LIMIT $maximum";DbAdd(cmd,"$maximum",limit.Value+1);}
+    int scanned=0;
     var uploads = TankFlowStorage.UploadsPath(app.Environment, app.Configuration);
     var files = new List<(string, string, string, string)>();
-    await using var reader = await cmd.ExecuteReaderAsync();
-    while (await reader.ReadAsync())
+    await using var reader = await cmd.ExecuteReaderAsync(ct);
+    while (await reader.ReadAsync(ct))
     {
+        if(limit.HasValue && ++scanned>limit.Value)throw new AnalysisLimit();
         var stored = reader.GetString(3);
         if (includeUnavailable || (stored == Path.GetFileName(stored) && stored.IndexOfAny(['/', '\\', ':']) < 0 && File.Exists(Path.Combine(uploads, stored))))
             files.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2), stored));
@@ -1096,6 +1100,7 @@ async Task<List<(string OrderId, string Category, string Name, string Stored)>> 
     return files;
 }
 
+app.MapIntelligence(async ct=>(await LoadDataBookFiles(limit:10000,ct:ct)).ToLookup(f=>f.OrderId,f=>f.Category));
 app.MapGet("/api/databook-documents/coverage", async () =>
 {
     var files = await LoadDataBookFiles();

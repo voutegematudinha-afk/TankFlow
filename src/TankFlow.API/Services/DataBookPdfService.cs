@@ -38,7 +38,7 @@ public static class DataBookPdfService
         return stream.ToArray();
     }
 
-    private sealed class PdfWriter : IDisposable
+    internal sealed class PdfWriter : IDisposable
     {
         private const double Margin = 42;
         private readonly PdfDocument _document;

@@ -26,6 +26,10 @@ public static class TankFlowHost
 
     public static async Task<WebApplication> BuildAsync(WebApplicationBuilder builder)
     {
+        builder.Services.AddHttpClient<TankFlow.API.Intelligence.IIntentProvider,TankFlow.API.Intelligence.IndustrialIntentProvider>(client=>{
+            client.BaseAddress=new Uri("http://127.0.0.1:11434/");
+            client.Timeout=TimeSpan.FromSeconds(8);client.MaxResponseContentBufferSize=1024*1024;
+        }).ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false,UseProxy=false});
         builder.Services.AddSingleton<RestoreGate>();
         builder.Services.AddSingleton<DataBookFileAccess>();
         builder.Services.AddSingleton<DailyBackupService>();
@@ -133,6 +137,7 @@ public static class TankFlowHost
         static bool CanWriteRole(string role, string path, string method)
         {
             role = NormalizeRole(role); path = path.ToLowerInvariant();
+            if(method=="POST" && path=="/api/intelligence/query")return true; // Authenticated read-only analysis, authorized per tool.
             if (role == "Admin") return true;
             if (path.StartsWith("/api/admin/")) return false;
             if (method == "POST" && path == "/api/auth/change-password") return true;
@@ -198,6 +203,7 @@ public static class TankFlowHost
                 }
                 context.Items["TankFlowSessionUsername"] = session.Username;
                 context.Items["TankFlowSessionRole"] = session.Role;
+                context.Items["TankFlowNormalizedRole"] = NormalizeRole(session.Role);
                 if (isWrite && !CanWriteRole(session.Role, path.Value ?? "", method))
                 {
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;

@@ -1,7 +1,7 @@
 /* TankFlow: bounded operational lists shared by the Dashboard and Central de Pendências. */
 const factoryOverview = (() => {
   'use strict';
-  const version = '0.5.0';
+  const version = '0.6.0';
   const pageSize = 24;
   const horizon = 7;
   const get = id => document.getElementById(id);

@@ -2,19 +2,19 @@
 <html lang="pt-BR">
 <head>
   <base href="/" />
-  <script src="/js/theme.js?v=0.5.0"></script>
-  <link rel="icon" href="/icon-192.png?v=0.5.0" />
+  <script src="/js/theme.js?v=0.6.0"></script>
+  <link rel="icon" href="/icon-192.png?v=0.6.0" />
   <meta charset="UTF-8" />
-  <meta name="application-version" content="0.5.0" />
+  <meta name="application-version" content="0.6.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>TankFlow MES + QMS</title>
-  <link rel="stylesheet" href="styles.css?v=0.5.0" />
+  <link rel="stylesheet" href="styles.css?v=0.6.0" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <meta name="theme-color" content="#3b82f6" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="TankFlow" />
-  <link rel="apple-touch-icon" href="/icon-192.png?v=0.5.0" />
+  <link rel="apple-touch-icon" href="/icon-192.png?v=0.6.0" />
 </head>
 <body>
   <div class="app">
@@ -31,6 +31,7 @@
       <nav class="sidebar-nav">
         <div class="nav-group" tabindex="0" role="button" aria-expanded="true">Produção</div>
         <button class="nav-btn active" data-view="dashboard">Dashboard</button>
+        <button class="nav-btn" data-view="intelligence">POLO Intelligence</button>
         <button class="nav-btn" data-view="pendencias">Central de pendências</button>
         <button class="nav-btn" data-view="operator">Operador</button>
         <button class="nav-btn" data-view="orders">Ordens de Produção</button>
@@ -56,7 +57,7 @@
         <button class="nav-btn admin-only hidden" data-view="adminusers">Usuários e perfis</button>
       </nav>
       <div class="sidebar-footer">
-        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.5.0</button>
+        <button class="nav-btn" type="button" data-view="system">Diagnóstico · 0.6.0</button>
         <div id="sidebarUser" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       </div>
     </aside>
@@ -117,6 +118,7 @@
           <p>Dashboard e Central de Pendências, consulta em lote dos Data Books e backup de segurança antes da atualização local.</p>
         </div>
       </section>
+      <section id="view-intelligence" class="view"><div id="intelRoot"></div></section>
       <section id="view-dashboard" class="view active">
         <div class="dashboard-cockpit-intro"><div><span class="cockpit-kicker">POLO · CONTROLE DE PRODUÇÃO</span><h2>Visão geral da fábrica</h2><p>Prioridades operacionais, prazos e acompanhamento das obras em um só lugar.</p></div><div class="cockpit-live-tag"><span class="cockpit-live-dot"></span> Indicadores operacionais</div></div>
         <div id="factoryDashboard" aria-live="polite"></div>
@@ -512,20 +514,21 @@
   </div>
 
   <!-- TankFlow Frontend modular (v0.3) -->
-  <script src="js/config.js?v=0.5.0"></script>
+  <script src="js/config.js?v=0.6.0"></script>
   <script src="js/utils.js?v=20261125-loginfix3"></script>
   <script src="js/ui.js?v=20261125-loginfix3"></script>
   <script src="js/auth.js?v=20261125-loginfix3"></script>
   <script src="js/api.js?v=20261125-loginfix3"></script>
   <!-- Lógica de negócio (legado organizado) -->
-  <script src="js/pending-followup.js?v=0.5.0"></script>
-  <script src="js/factory-overview.js?v=0.5.0"></script>
-  <script src="js/floor.js?v=0.5.0"></script>
-  <script src="js/polo-qr.js?v=0.5.0"></script>
-  <script src="js/app.main.js?v=0.5.0"></script>
+  <script src="js/pending-followup.js?v=0.6.0"></script>
+  <script src="js/factory-overview.js?v=0.6.0"></script>
+  <script src="js/intelligence.js?v=0.6.0"></script>
+  <script src="js/floor.js?v=0.6.0"></script>
+  <script src="js/polo-qr.js?v=0.6.0"></script>
+  <script src="js/app.main.js?v=0.6.0"></script>
   <script src="js/procedures.js?v=20261129-proc01"></script>
   <script src="js/menu.js?v=20261129-menu01"></script>
-  <script src="js/search.js?v=0.5.0"></script>
+  <script src="js/search.js?v=0.6.0"></script>
   <script src="js/databook-checklist.js?v=20261130-dbcheck01"></script>
 
   <script>
