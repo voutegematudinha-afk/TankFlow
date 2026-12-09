@@ -308,11 +308,14 @@ async Task<List<JsonElement>> GetCustomRecords(string recordType, string? parent
     return results;
 }
 
-async Task<int> SaveCustomRecord(string id, string type, string parentId, string payload)
+async Task<int> SaveCustomRecord(string id, string type, string parentId, string payload, string actor)
 {
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
     await using var transaction = await db.Database.BeginTransactionAsync();
+    if (id.StartsWith("floor-",StringComparison.OrdinalIgnoreCase)) return -3;
+    if (Guid.TryParse(parentId,out var lockId) && type.ToLowerInvariant() is "order-process" or "order-labor" or "order-material" or "order-welder"
+        && await db.ProductionOrders.AnyAsync(o=>o.Id==lockId && (o.Status==ProductionOrderStatus.Completed || o.Status==ProductionOrderStatus.Cancelled))) return -2;
     var orderTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "order-meta", "order-process", "order-labor", "order-material", "order-welder", "lp-report",
         "archive-entry", "archive-state", "completed-hidden", "databook-hidden", "databook-model",
@@ -343,6 +346,13 @@ async Task<int> SaveCustomRecord(string id, string type, string parentId, string
         "ON CONFLICT(Id) DO UPDATE SET Payload=excluded.Payload,UpdatedAt=excluded.UpdatedAt " +
         "WHERE RecordType=excluded.RecordType AND ParentId=excluded.ParentId",
         id, type, parentId, payload, DateTime.UtcNow.ToString("O"));
+    if (count == 1 && (type is "order-material" or "order-welder" or "order-process" or "order-labor"))
+    {
+        using var record=JsonDocument.Parse(payload);
+        var field=type switch {"order-material"=>"materialName","order-welder"=>"welderName","order-process"=>"processName",_=>"workerName"};
+        await FloorEndpoints.Append(db,parentId,type switch {"order-material"=>"Material registrado/atualizado","order-welder"=>"Soldagem registrada/atualizada","order-process"=>"Processo registrado/atualizado",_=>"Horas registradas/atualizadas"},actor,
+            record.RootElement.TryGetProperty(field,out var text)?text.ToString():id,"record:"+id);
+    }
     await transaction.CommitAsync();
     return count;
 }
@@ -416,7 +426,8 @@ app.MapPost("/api/custom-records/{type}", async (string type, JsonElement body, 
         string ReadAudit(string key){foreach(var prop in root.EnumerateObject())if(string.Equals(prop.Name,key,StringComparison.OrdinalIgnoreCase))return prop.Value.ValueKind==JsonValueKind.String?prop.Value.GetString()??"":prop.Value.ToString();return "";}
         payload=JsonSerializer.Serialize(new { id, parentId=parent, action=ReadAudit("action"), detail=ReadAudit("detail"), user=actor, role=actorRole, at=DateTime.UtcNow.ToString("O") });
     }
-    var saved = await SaveCustomRecord(id,type,parent,payload);
+    var saved = await SaveCustomRecord(id,type,parent,payload,(string)context.Items["TankFlowSessionUsername"]!);
+    if (saved == -3) return Results.Conflict(new { message="Este registro é protegido pelo roteiro digital." });
     if (saved == -1) return (IResult)Results.NotFound(new { message = "A OP vinculada não existe mais. Atualize a tela." });
     if (saved == -2) return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
     if (saved == 0) return (IResult)Results.Conflict(new { message = "Este identificador já pertence a outro registro. Atualize a tela e tente novamente." });
@@ -447,6 +458,9 @@ app.MapDelete("/api/custom-records/{type}/{id}", async (string type, string id) 
     cmd.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE RecordType=$type AND Id=$id";
     var parent=(string?)await cmd.ExecuteScalarAsync();
     if(parent is null) return (IResult)Results.NotFound();
+    if(id.StartsWith("floor-",StringComparison.OrdinalIgnoreCase) || Guid.TryParse(parent,out var orderLock) && type is "order-process" or "order-labor" or "order-material" or "order-welder" &&
+        await db.ProductionOrders.AnyAsync(o=>o.Id==orderLock && (o.Status==ProductionOrderStatus.Completed || o.Status==ProductionOrderStatus.Cancelled)))
+        return Results.Conflict(new {message="Registro de fabricação protegido."});
     if(type!="archive-state" && type!="section-hidden")
     {
         using var lookup=conn.CreateCommand(); lookup.Transaction=transaction.GetDbTransaction();
@@ -558,6 +572,8 @@ app.MapDelete("/api/production-orders/{id:guid}", async (Guid id) => {
     using var command = conn.CreateCommand();
     command.Transaction = transaction.GetDbTransaction();
     DbAdd(command, "$id", id.ToString());
+    if(await db.ProductionOrders.AnyAsync(o=>o.Id==id && (o.Status==ProductionOrderStatus.Completed || o.Status==ProductionOrderStatus.Cancelled)))
+        return Results.Conflict(new {message="OP encerrada: seu histórico está protegido."});
     const string linkedParents = "(ParentId=$id OR ParentId IN (SELECT Id FROM TankFlowCustomRecords WHERE ParentId=$id))";
     var stored = new List<string>();
     command.CommandText = "SELECT StoredName FROM TankFlowAttachments WHERE " + linkedParents;
@@ -577,16 +593,30 @@ app.MapDelete("/api/production-orders/{id:guid}", async (Guid id) => {
 app.MapDelete("/api/attachments/{id}", async (string id, IApplicationDbContext db) => {
     using var scope=app.Services.CreateScope(); var scopedDb=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();
     var conn=(DbConnection)scopedDb.Database.GetDbConnection(); if(conn.State!=System.Data.ConnectionState.Open) await conn.OpenAsync();
+    if(await scopedDb.Database.SqlQuery<int>($"SELECT COUNT(*) AS Value FROM TankFlowAttachments WHERE Id={id} AND ParentType='floor-photo'").SingleAsync()!=0)
+        return Results.Conflict(new {message="Evidência do roteiro: o original não pode ser removido."});
     string? stored=null; using(var find=conn.CreateCommand()){find.CommandText="SELECT StoredName FROM TankFlowAttachments WHERE Id=$id";DbAdd(find, "$id",id);stored=(string?)await find.ExecuteScalarAsync();}
     if(stored is null)return (IResult)Results.NotFound();string? parent=null;using(var lookup=conn.CreateCommand()){lookup.CommandText="SELECT ParentId FROM TankFlowAttachments WHERE Id=$id";DbAdd(lookup, "$id",id);parent=(string?)await lookup.ExecuteScalarAsync();}if(parent!=null){string orderParent=parent;using(var parentLookup=conn.CreateCommand()){parentLookup.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE Id=$child";DbAdd(parentLookup, "$child",parent);var childParent=(string?)await parentLookup.ExecuteScalarAsync();if(!string.IsNullOrWhiteSpace(childParent))orderParent=childParent;}var states=await GetCustomRecords("archive-state",orderParent);if(states.Any(st=>st.TryGetProperty("status",out var status)&&status.GetString()=="closed"))return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");}
     await scopedDb.Database.ExecuteSqlRawAsync("DELETE FROM TankFlowAttachments WHERE Id={0}",id);
     await DeleteUnreferencedFiles([stored]);
     return (IResult)Results.NoContent();
 });
-app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string parentType,string parentId,string category,IFormFile file) => {
+app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string parentType,string parentId,string category,IFormFile file,HttpContext context) => {
     if(file is null || file.Length<=0) return (IResult)Results.BadRequest("Arquivo vazio.");
     if(file.Length>50*1024*1024) return (IResult)Results.BadRequest("Arquivo excede o limite de 50 MB.");
     var extension=Path.GetExtension(file.FileName).ToLowerInvariant();
+    bool photo=parentType.Equals("floor-photo",StringComparison.OrdinalIgnoreCase);
+    if(photo)
+    {
+        if(parentType!="floor-photo" || !Guid.TryParse(parentId,out var photoOrder) || photoOrder.ToString()!=parentId ||
+            !category.StartsWith("floor-",StringComparison.Ordinal) || category.Length!=38 ||
+            file.Length>10*1024*1024 || extension is not (".jpg" or ".jpeg" or ".png"))
+            return Results.BadRequest(new {message="Envie uma foto JPEG ou PNG de até 10 MB para uma etapa válida."});
+        var header=new byte[8];
+        await using var stream=file.OpenReadStream();
+        if(await stream.ReadAtLeastAsync(header,8,false)<8 || !(extension==".png" ? header.SequenceEqual(new byte[]{137,80,78,71,13,10,26,10}) : header[0]==255 && header[1]==216 && header[2]==255))
+            return Results.BadRequest(new {message="Formato da imagem não corresponde ao arquivo."});
+    }
     var allowedExtensions=new HashSet<string>(StringComparer.OrdinalIgnoreCase){".pdf",".jpg",".jpeg",".png",".webp",".gif",".bmp",".doc",".docx",".xls",".xlsx",".csv",".txt",".zip"};
     if(!allowedExtensions.Contains(extension)) return (IResult)Results.BadRequest("Tipo de arquivo não permitido.");
     using var scope=app.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<TankFlowDbContext>();string orderParent=parentId;var conn=(DbConnection)db.Database.GetDbConnection();if(conn.State!=System.Data.ConnectionState.Open)await conn.OpenAsync();using(var parentLookup=conn.CreateCommand()){parentLookup.CommandText="SELECT ParentId FROM TankFlowCustomRecords WHERE Id=$child";DbAdd(parentLookup, "$child",parentId);var childParent=(string?)await parentLookup.ExecuteScalarAsync();if(!string.IsNullOrWhiteSpace(childParent))orderParent=childParent;}var states=await GetCustomRecords("archive-state",orderParent);if(states.Any(st=>st.TryGetProperty("status",out var status)&&status.GetString()=="closed"))return (IResult)Results.BadRequest("OP encerrada: edição bloqueada.");
@@ -597,6 +627,14 @@ app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string
     {
         await using (var fs = File.Create(Path.Combine(uploads, stored))) await file.CopyToAsync(fs);
         await using var transaction = await db.Database.BeginTransactionAsync();
+        if(photo)
+        {
+            var oid=Guid.Parse(parentId);
+            orderParent=parentId;
+            var data=await db.Database.SqlQuery<string>($"SELECT Payload AS Value FROM TankFlowCustomRecords WHERE RecordType='order-process' AND ParentId={parentId} AND Id={category}").SingleOrDefaultAsync();
+            if(data==null || JsonNode.Parse(data)?["endedAt"]!=null || !await db.ProductionOrders.AnyAsync(o=>o.Id==oid && o.Status!=ProductionOrderStatus.Completed && o.Status!=ProductionOrderStatus.Cancelled))
+            {DeleteStoredFile(stored);return Results.Conflict(new {message="Etapa inexistente ou encerrada."});}
+        }
         var customType = parentType.ToLowerInvariant() switch
         {
             "material" => "order-material", "order-welder" => "order-welder", "lp-report" => "lp-report",
@@ -639,7 +677,9 @@ app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string
                 }
             }
         }
-        await db.Database.ExecuteSqlRawAsync("INSERT INTO TankFlowAttachments(Id,ParentType,ParentId,Category,FileName,StoredName,ContentType,UploadedAt) VALUES({0},{1},{2},{3},{4},{5},{6},{7})",id,parentType,parentId,category,safeName,stored,file.ContentType,now);
+        await db.Database.ExecuteSqlRawAsync("INSERT INTO TankFlowAttachments(Id,ParentType,ParentId,Category,FileName,StoredName,ContentType,UploadedAt) VALUES({0},{1},{2},{3},{4},{5},{6},{7})",id,parentType,parentId,category,safeName,stored,photo?(extension==".png"?"image/png":"image/jpeg"):file.ContentType,now);
+        if(Guid.TryParse(orderParent,out var attachmentOrder) && (photo || parentType is "databook-docs" or "material" or "order-welder" or "lp-report"))
+            await FloorEndpoints.Append(db,attachmentOrder.ToString(),photo?"Foto da etapa":"Documento anexado",(string)context.Items["TankFlowSessionUsername"]!,safeName,"file:"+id);
         await transaction.CommitAsync();
     }
     catch
@@ -653,7 +693,7 @@ app.MapPost("/api/attachments/{parentType}/{parentId}/{category}", async (string
 app.MapGet("/api/lp-reports", async () => Results.Ok(await GetCustomRecords("lp-report")));
 
 // ==================== PCP ====================
-app.MapPost("/api/production-orders", async (ProductionOrderCreateRequest cmd, IMediator m, IApplicationDbContext db, CancellationToken cancellationToken) =>
+app.MapPost("/api/production-orders", async (ProductionOrderCreateRequest cmd, IMediator m, IApplicationDbContext db, HttpContext context, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(cmd.OrderNumber) || cmd.OrderNumber.Trim().Length > 50) return (IResult)Results.BadRequest(new { message = "Número da OP obrigatório (máximo 50 caracteres)." });
     if (string.IsNullOrWhiteSpace(cmd.ProductCode) || cmd.ProductCode.Trim().Length > 50) return (IResult)Results.BadRequest(new { message = "Código do produto obrigatório (máximo 50 caracteres)." });
@@ -683,6 +723,8 @@ app.MapPost("/api/production-orders", async (ProductionOrderCreateRequest cmd, I
             $"INSERT INTO TankFlowCustomRecords(Id,RecordType,ParentId,Payload,UpdatedAt) VALUES ({metaId},'order-meta',{parent},{payload},{at})",
             cancellationToken);
     }
+    await FloorEndpoints.Append(relational,id.ToString(),"OP aberta",(string)context.Items["TankFlowSessionUsername"]!,cmd.OrderNumber);
+    if(cmd.Plan!=null) await FloorEndpoints.Append(relational,id.ToString(),"Planejamento inicial",(string)context.Items["TankFlowSessionUsername"]!,cmd.Plan.Responsible);
     await transaction.CommitAsync(cancellationToken);
     return (IResult)Results.Created($"/api/production-orders/{id}", new { Id = id });
 });
@@ -826,34 +868,62 @@ app.MapGet("/api/production-orders/{id:guid}", async (Guid id, IApplicationDbCon
     });
 });
 
-app.MapPost("/api/production-orders/{id:guid}/release", async (Guid id, IApplicationDbContext db) =>
+app.MapPost("/api/production-orders/{id:guid}/release", async (Guid id, IApplicationDbContext application,HttpContext context) =>
 {
+    var db=(TankFlowDbContext)application;
     var order = await db.ProductionOrders.FirstOrDefaultAsync(x => x.Id == id);
     if (order is null) return Results.NotFound();
     var meta = (await GetCustomRecords("order-meta", id.ToString())).FirstOrDefault();
     var start = meta.ValueKind == JsonValueKind.Object && meta.TryGetProperty("dateStart", out var ds) && DateTime.TryParse(ds.GetString(), out var parsedStart) ? parsedStart : DateTime.UtcNow;
     var end = meta.ValueKind == JsonValueKind.Object && meta.TryGetProperty("dateEnd", out var de) && DateTime.TryParse(de.GetString(), out var parsedEnd) ? parsedEnd : start.AddDays(15);
+    await using var tx=await db.Database.BeginTransactionAsync();
     order.Plan(start, end);
-    order.Release("API-USER");
+    order.Release((string)context.Items["TankFlowSessionUsername"]!);
     await db.SaveChangesAsync();
+    await FloorEndpoints.Append(db,id.ToString(),"OP liberada",(string)context.Items["TankFlowSessionUsername"]!,null);
+    await tx.CommitAsync();
     return Results.Ok(new { Message = "OP liberada", Status = order.Status.ToString() });
 });
 
-app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/start", async (Guid id, Guid opId, StartOperationCommand body, IMediator m) =>
+app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/start", async (Guid id, Guid opId, StartOperationCommand body, IMediator m, IApplicationDbContext application, HttpContext context) =>
 {
-    try { await m.Send(body with { ProductionOrderId = id, OperationId = opId }); return Results.Ok(new { Message = "Operação iniciada" }); }
+    try {
+        var db=(TankFlowDbContext)application;
+        await using var tx=await db.Database.BeginTransactionAsync();
+        if(await FloorEndpoints.Check(db,id,false) is {} denied) return denied;
+        var order=await db.ProductionOrders.FirstAsync(o=>o.Id==id);
+        var previousStart=order.ActualStartDate;
+        await m.Send(body with { ProductionOrderId=id, OperationId=opId });
+        var actor=(string)context.Items["TankFlowSessionUsername"]!;
+        await FloorEndpoints.Append(db,id.ToString(),"Operação iniciada",actor,order.Operations.First(op=>op.Id==opId).Description,"start:"+opId);
+        if(previousStart==null && order.ActualStartDate!=null) await FloorEndpoints.Append(db,id.ToString(),"Início da fabricação",actor,null,"fabrication-start");
+        await tx.CommitAsync();
+        return Results.Ok(new { Message = "Operação iniciada" }); }
     catch (InvalidOperationException ex) { return (IResult)Results.Conflict(new { message = ex.Message }); }
 });
 
-app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/complete", async (Guid id, Guid opId, CompleteOperationCommand body, IMediator m) =>
+app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/complete", async (Guid id, Guid opId, CompleteOperationCommand body, IMediator m, IApplicationDbContext application, HttpContext context) =>
 {
     if (body.ActualHours < 0 || body.ActualHours > 100000) return (IResult)Results.BadRequest(new { message = "Horas realizadas inválidas." });
-    try { await m.Send(body with { ProductionOrderId = id, OperationId = opId }); return Results.Ok(new { Message = "Operação concluída. Se requer inspeção, aguardando SGQ." }); }
+    try {
+        var db=(TankFlowDbContext)application;
+        await using var tx=await db.Database.BeginTransactionAsync();
+        if(await FloorEndpoints.Check(db,id,false) is {} denied) return denied;
+        var order=await db.ProductionOrders.FirstAsync(o=>o.Id==id);
+        var previousStart=order.ActualStartDate;
+        await m.Send(body with { ProductionOrderId=id, OperationId=opId });
+        var actor=(string)context.Items["TankFlowSessionUsername"]!;
+        await FloorEndpoints.Append(db,id.ToString(),"Operação finalizada",actor,order.Operations.First(op=>op.Id==opId).Description,"finish:"+opId);
+        if(previousStart==null && order.ActualStartDate!=null) await FloorEndpoints.Append(db,id.ToString(),"Início da fabricação",actor,null,"fabrication-start");
+        await tx.CommitAsync();
+        return Results.Ok(new { Message = "Operação concluída. Se requer inspeção, aguardando SGQ." }); }
     catch (InvalidOperationException ex) { return (IResult)Results.Conflict(new { message = ex.Message }); }
 });
 
-app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/reset-rework", async (Guid id, Guid opId, IApplicationDbContext db) =>
+app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/reset-rework", async (Guid id, Guid opId, IApplicationDbContext db,HttpContext context) =>
 {
+    var relational=(TankFlowDbContext)db;
+    await using var tx=await relational.Database.BeginTransactionAsync();
     var order = await db.ProductionOrders.FirstOrDefaultAsync(x => x.Id == id);
     if (order is null) return Results.NotFound();
 
@@ -866,19 +936,31 @@ app.MapPost("/api/production-orders/{id:guid}/operations/{opId:guid}/reset-rewor
             return Results.Conflict(new { message = "Retrabalho só pode ser iniciado após falha de inspeção e OP em HOLD." });
         op.ResetForRework();
         if (order.Status == ProductionOrderStatus.OnHold)
-            order.ReleaseFromHold("UI-REWORK", "Retomado para retrabalho via interface");
+            order.ReleaseFromHold((string)context.Items["TankFlowSessionUsername"]!, "Retomado para retrabalho via interface");
         await db.SaveChangesAsync();
+        await FloorEndpoints.Append(relational,id.ToString(),"Liberada para retrabalho",(string)context.Items["TankFlowSessionUsername"]!,op.Description);
+        await tx.CommitAsync();
         return Results.Ok(new { Message = "Operação pronta para retrabalho" });
     }
     catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }
 });
 
 
-app.MapPost("/api/production-orders/{id:guid}/materials", async (Guid id, IssueMaterialCommand body, IMediator m) =>
+app.MapPost("/api/production-orders/{id:guid}/materials", async (Guid id, IssueMaterialCommand body, IMediator m, IApplicationDbContext application,HttpContext context) =>
 {
     if (string.IsNullOrWhiteSpace(body.HeatNumber) || body.HeatNumber.Trim().Length > 100) return (IResult)Results.BadRequest(new { message = "Heat Number obrigatório (máximo 100 caracteres)." });
     if (body.Quantity <= 0 || body.Quantity > 1000000) return (IResult)Results.BadRequest(new { message = "Quantidade de material inválida." });
-    try { await m.Send(body with { ProductionOrderId = id }); return Results.Ok(new { Message = "Material baixado com Heat Number registrado" }); }
+    try {
+        var db=(TankFlowDbContext)application;
+        await using var tx=await db.Database.BeginTransactionAsync();
+        if(await FloorEndpoints.Check(db,id,false) is {} denied) return denied;
+        var order=await db.ProductionOrders.FirstAsync(o=>o.Id==id);
+        var before=order.MaterialIssues.Select(m=>m.Id).ToHashSet();
+        await m.Send(body with { ProductionOrderId = id });
+        var issue=order.MaterialIssues.Single(m=>!before.Contains(m.Id));
+        await FloorEndpoints.Append(db,id.ToString(),"Material liberado",(string)context.Items["TankFlowSessionUsername"]!,issue.HeatNumber,"material:"+issue.Id);
+        await tx.CommitAsync();
+        return Results.Ok(new { Message = "Material baixado com Heat Number registrado" }); }
     catch (InvalidOperationException ex) { return (IResult)Results.Conflict(new { message = ex.Message }); }
 });
 
@@ -910,7 +992,7 @@ app.MapPost("/api/production-orders/{id:guid}/archive-entry", async (Guid id, Js
     return (IResult)Results.Ok(new { id = entryId });
 });
 
-app.MapPost("/api/production-orders/{id:guid}/reopen", async (Guid id, IApplicationDbContext db) =>
+app.MapPost("/api/production-orders/{id:guid}/reopen", async (Guid id, IApplicationDbContext db,HttpContext context) =>
 {
     var relational = (TankFlowDbContext)db;
     await using var transaction = await relational.Database.BeginTransactionAsync();
@@ -918,16 +1000,17 @@ app.MapPost("/api/production-orders/{id:guid}/reopen", async (Guid id, IApplicat
     if (order is null) return Results.NotFound();
     try
     {
-        order.ReopenForEditing("UI-USER");
+        order.ReopenForEditing((string)context.Items["TankFlowSessionUsername"]!);
         await db.SaveChangesAsync();
         await SaveOrderArchiveState(relational, id, "reopened");
+        await FloorEndpoints.Append(relational,id.ToString(),"OP reaberta",(string)context.Items["TankFlowSessionUsername"]!,order.OrderNumber);
         await transaction.CommitAsync();
         return Results.Ok(new { Message = "OP reaberta", Status = order.Status.ToString() });
     }
     catch (InvalidOperationException ex) { return Results.BadRequest(ex.Message); }
 });
 
-app.MapPost("/api/production-orders/{id:guid}/complete", async (Guid id, IApplicationDbContext db) =>
+app.MapPost("/api/production-orders/{id:guid}/complete", async (Guid id, IApplicationDbContext db,HttpContext context) =>
 {
     var relational = (TankFlowDbContext)db;
     await using var transaction = await relational.Database.BeginTransactionAsync();
@@ -940,9 +1023,10 @@ app.MapPost("/api/production-orders/{id:guid}/complete", async (Guid id, IApplic
     if (order.Status == ProductionOrderStatus.OnHold) return (IResult)Results.Conflict(new { message = "OP em HOLD: não é permitido concluir até que a qualidade libere o bloqueio." });
     try
     {
-        order.CompleteByCustomProcesses("UI-USER");
+        order.CompleteByCustomProcesses((string)context.Items["TankFlowSessionUsername"]!);
         await db.SaveChangesAsync();
         await SaveOrderArchiveState(relational, id, "completed");
+        await FloorEndpoints.Append(relational,id.ToString(),"OP concluída",(string)context.Items["TankFlowSessionUsername"]!,order.OrderNumber);
         await transaction.CommitAsync();
         return Results.Ok(new { Message = "OP concluída. Pode gerar Data Book." });
     }
@@ -958,7 +1042,7 @@ app.MapGet("/api/production-orders/{id:guid}/inspections", async (Guid id, IAppl
 });
 
 
-app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m, IApplicationDbContext db) =>
+app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m, IApplicationDbContext db, HttpContext context) =>
 {
     if (cmd.ProductionOrderId == Guid.Empty || string.IsNullOrWhiteSpace(cmd.InspectorId) || string.IsNullOrWhiteSpace(cmd.InspectionType)) return (IResult)Results.BadRequest(new { message = "OP, tipo de inspeção e inspetor são obrigatórios." });
     if (!await db.ProductionOrders.AnyAsync(o => o.Id == cmd.ProductionOrderId)) return (IResult)Results.BadRequest(new { message = "OP informada não existe." });
@@ -966,7 +1050,7 @@ app.MapPost("/api/inspections", async (PerformInspectionCommand cmd, IMediator m
     if (!cmd.Passed && string.IsNullOrWhiteSpace(cmd.FailureDescription)) return (IResult)Results.BadRequest(new { message = "Descreva a falha da inspeção." });
     try
     {
-        var id = await m.Send(cmd);
+        var id = await m.Send(cmd with { RecordedBy=(string)context.Items["TankFlowSessionUsername"]! });
         return (IResult)Results.Created($"/api/inspections/{id}", new { Id = id, Message = "Inspeção registrada. Integração PCP disparada." });
     }
     catch (InvalidOperationException ex) { return Results.Conflict(new { message = ex.Message }); }

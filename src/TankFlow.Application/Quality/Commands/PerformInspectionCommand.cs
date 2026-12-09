@@ -12,7 +12,10 @@ public record PerformInspectionCommand(
     bool Passed,
     string InspectorId,
     string? FailureDescription = null,
-    string? Notes = null) : IRequest<Guid>;
+    string? Notes = null) : IRequest<Guid>
+{
+    [System.Text.Json.Serialization.JsonIgnore] public string? RecordedBy { get; init; }
+}
 
 public class PerformInspectionHandler : IRequestHandler<PerformInspectionCommand, Guid>
 {
@@ -32,6 +35,8 @@ public class PerformInspectionHandler : IRequestHandler<PerformInspectionCommand
             request.ProductionOrderId,
             request.OperationId,
             request.InspectionType);
+
+        if(request.RecordedBy!=null) inspection.SetCreated(request.RecordedBy);
 
         if (request.Passed)
         {

@@ -141,7 +141,7 @@ public static class TankFlowHost
                 return method == "POST" && ((role == "Operador" && path.StartsWith("/api/pending/order/"))
                     || (role == "Qualidade" && path.StartsWith("/api/pending/doc/")));
             if (role == "Qualidade") return path.StartsWith("/api/inspections") || path.StartsWith("/api/quality") || (path.StartsWith("/api/production-orders/") && path.EndsWith("/databook")) || path.StartsWith("/api/custom-records/inspection") || path.StartsWith("/api/custom-records/quality") || path.StartsWith("/api/custom-records/databook") || path.StartsWith("/api/custom-records/procedure") || path.StartsWith("/api/custom-records/lp-form") || path.StartsWith("/api/custom-records/lp-report") || path.StartsWith("/api/attachments/inspection") || path.StartsWith("/api/attachments/databook") || path.StartsWith("/api/attachments/procedure") || path.EndsWith("/reset-rework");
-            if (role == "Operador") return method != "DELETE" && !path.EndsWith("/reset-rework") && (path == "/api/production-orders" || (path.StartsWith("/api/production-orders/") && !path.Contains("/databook")) || path.StartsWith("/api/custom-records/order-meta") || path.StartsWith("/api/custom-records/order-process") || path.StartsWith("/api/custom-records/order-labor") || path.StartsWith("/api/custom-records/order-material") || path.StartsWith("/api/custom-records/order-welder") || path.StartsWith("/api/custom-records/order-operation") || path.StartsWith("/api/custom-records/material-issue") || path.StartsWith("/api/attachments/material") || path.StartsWith("/api/attachments/order-welder") || path.StartsWith("/api/attachments/lp-report") || path.StartsWith("/api/welding/welders"));
+            if (role == "Operador") return method != "DELETE" && !path.EndsWith("/reset-rework") && (path == "/api/production-orders" || (path.StartsWith("/api/production-orders/") && !path.Contains("/databook")) || path.StartsWith("/api/custom-records/order-meta") || path.StartsWith("/api/custom-records/order-process") || path.StartsWith("/api/custom-records/order-labor") || path.StartsWith("/api/custom-records/order-material") || path.StartsWith("/api/custom-records/order-welder") || path.StartsWith("/api/custom-records/order-operation") || path.StartsWith("/api/custom-records/material-issue") || path.StartsWith("/api/attachments/floor-photo/") || path.StartsWith("/api/attachments/material") || path.StartsWith("/api/attachments/order-welder") || path.StartsWith("/api/attachments/lp-report") || path.StartsWith("/api/welding/welders"));
             return false;
         }
         app.Use(async (context, next) =>
@@ -248,6 +248,7 @@ public static class TankFlowHost
         app.MapTankFlowEndpoints(tankFlowSessions, dataBookProtector);
         app.MapTankFlowBackupEndpoints(tankFlowSessions);
         app.MapPoloQrEndpoints();
+        app.MapFloor();
         app.MapPendingEndpoints();
         app.MapManagementMetrics();
 

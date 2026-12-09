@@ -188,6 +188,7 @@ const poloQr = (() => {
         actions.append(
           button('Ver ficha completa', () => openEquipmentDetail(type, asset.storedId)),
           button('Documentos', () => openEquipmentDetail(type, asset.storedId, 'documents')),
+          button('Movimentações', () => openEquipmentDetail(type, asset.storedId, 'tracking')),
           button('Histórico', () => openEquipmentDetail(type, asset.storedId, 'history'))
         );
         host.append(actions);
@@ -205,6 +206,7 @@ const poloQr = (() => {
       if (end) host.append(text('p', 'Fim previsto: ' + datePt(end)));
       const actions = text('div', '', 'toolbar qr-actions');
       actions.append(
+        button('Roteiro, apontamentos e histórico', () => floorRoute.open(id)),
         button('Ver ficha completa', () => { activate('orders'); void showOrder(id); }),
         button('Pendências desta OP', () => { void openOrderPendencias(id); }),
         button('Documentos Data Book', () => { void openDataBookFromOverview(id); })

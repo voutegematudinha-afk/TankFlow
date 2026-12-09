@@ -2015,3 +2015,13 @@ body:has(#view-qr.active #qrRecord:not(.hidden)) .topbar-actions > :not(#userChi
 .factory-metric summary {cursor:pointer;font-weight:600}
 .factory-metric ul {max-height:15rem;overflow:auto;padding-left:1rem}
 @media(max-width:700px){.factory-task-action{flex-wrap:wrap}.factory-task-action .btn,.factory-metric button{min-height:44px}.follow-fields{grid-template-columns:1fr}}
+
+.floor-route { display:grid; gap:.7rem; min-width:0; overflow-wrap:anywhere; }
+.floor-route .panel { margin:0; min-width:0; }
+.floor-route summary { cursor:pointer; font-weight:600; padding:.7rem 0; }
+.floor-route p { margin:.45rem 0; }
+.floor-route li { padding:.5rem 0; }
+.floor-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); align-items:end; gap:.65rem; }
+.floor-fields label { display:grid; gap:.3rem; }
+.floor-fields :is(input,textarea,select) { min-width:0; width:100%; box-sizing:border-box; }
+.floor-route :is(button,input,select,summary) { min-height:44px; }

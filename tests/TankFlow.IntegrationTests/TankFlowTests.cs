@@ -51,6 +51,80 @@ public sealed class TankFlowTests : IDisposable
         Assert.True(response.IsSuccessStatusCode, $"{path}: {response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
     }
 
+    [Fact]
+    public async Task FloorRouteConnectsPlanningDependenciesLaborAuditAndCompletion()
+    {
+        await Login();
+        var id=await CreateOrder(); var path=$"/api/production-orders/{id}/floor";
+        async Task<string> Add(string name,string? depends=null)
+        {
+            var response=await _client.PostAsJsonAsync(path+"/steps",new {name,plannedHours=2.5,dependsOn=depends});
+            response.EnsureSuccessStatusCode(); return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString()!;
+        }
+        var first=await Add("Preparação"); var second=await Add("Montagem",first);
+        var other=await CreateOrder();
+        Assert.Equal(HttpStatusCode.BadRequest,(await _client.PostAsJsonAsync($"/api/production-orders/{other}/floor/steps",new{name="Inválida",dependsOn=first})).StatusCode);
+        async Task<HttpStatusCode> Act(string step,string action,int revision,double? hours=null,string? note=null)=>
+            (await _client.PostAsJsonAsync(path+$"/steps/{step}/entries",new {action,revision,hours,note,actor="outro"})).StatusCode;
+        Assert.Equal(HttpStatusCode.Conflict,await Act(second,"start",1));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"start",1));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"block",2,note:"Aguardando chapa"));
+        Assert.Equal(HttpStatusCode.Conflict,await Act(first,"finish",3));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"unblock",3,note:"Chapa liberada"));
+        Assert.Equal(HttpStatusCode.BadRequest,await Act(first,"hours",4,-1));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"hours",4,2));
+        Assert.Equal(HttpStatusCode.Conflict,await Act(first,"hours",4,2));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"finish",5));
+        Assert.Equal(HttpStatusCode.Conflict,await Act(first,"note",6,note:"Alteração tardia"));
+        Assert.Equal(HttpStatusCode.OK,await Act(first,"approve",6));
+        Assert.Equal(HttpStatusCode.OK,await Act(second,"start",1));
+        Assert.Equal(HttpStatusCode.OK,await Act(second,"finish",2));
+        Assert.Equal(HttpStatusCode.OK,await Act(second,"approve",3));
+        Assert.Equal(HttpStatusCode.Conflict,(await _client.PostAsJsonAsync("/api/custom-records/order-process",new{id=first,parentId=id,processName="Troca"})).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await _client.DeleteAsync("/api/custom-records/order-process/"+first)).StatusCode);
+        await Post($"/api/production-orders/{id}/complete");
+        Assert.Equal(HttpStatusCode.Conflict,(await _client.PostAsJsonAsync(path+"/steps",new{name="Extra"})).StatusCode);
+        var state=await GetJson(path);
+        Assert.True(state.GetProperty("locked").GetBoolean());
+        Assert.Equal(2,state.GetProperty("steps").GetArrayLength());
+        Assert.Equal(2,state.GetProperty("labor")[0].GetProperty("hours").GetDouble());
+        Assert.Single((await GetJson("/api/custom-records/order-labor?parentId="+id)).EnumerateArray());
+        Assert.Contains(state.GetProperty("timeline").EnumerateArray(), e=>e.GetProperty("title").GetString()=="Horas apontadas" && e.GetProperty("actor").GetString()=="teste");
+        Assert.Empty((await GetJson($"/api/production-orders/{other}/floor")).GetProperty("steps").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("consulta",false)]
+    [InlineData("qualidade",false)]
+    [InlineData("operacao",true)]
+    public async Task MobileFloorRequiresSessionAndEnforcesRoleForStepsAndPhotos(string user,bool writable)
+    {
+        await Login(); var order=await CreateOrder(); var path=$"/api/production-orders/{order}/floor";
+        var step=(await (await _client.PostAsJsonAsync(path+"/steps",new {name="Teste"})).Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+        using var device=_app.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized,(await device.GetAsync(path)).StatusCode);
+        var login=await device.PostAsJsonAsync("/api/auth/login",new {username=user,password=TestApp.Password});
+        device.DefaultRequestHeaders.Add("X-TankFlow-Session",(await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
+        (await device.GetAsync(path)).EnsureSuccessStatusCode();
+        Assert.Equal(writable?HttpStatusCode.OK:HttpStatusCode.Forbidden,(await device.PostAsJsonAsync(path+"/steps/"+step+"/entries",new{action="start",revision=1})).StatusCode);
+        var photoPath=$"/api/attachments/floor-photo/{order}/{step}";
+        async Task<HttpResponseMessage> Upload(byte[] bytes,string url){
+            using var content=new MultipartFormDataContent(); content.Add(new ByteArrayContent(bytes),"file","medicao.png");
+            return await device.PostAsync(url,content);
+        }
+        var png=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6jAwAAAAASUVORK5CYII=");
+        var response=await Upload(png,photoPath);
+        Assert.Equal(writable?HttpStatusCode.OK:HttpStatusCode.Forbidden,response.StatusCode);
+        if(!writable)return;
+        var photo=await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(png,await device.GetByteArrayAsync(photo.GetProperty("url").GetString()));
+        Assert.Equal(HttpStatusCode.Conflict,(await _client.DeleteAsync("/api/attachments/"+photo.GetProperty("id").GetString())).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,(await Upload(new byte[16],photoPath)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await Upload(png,photoPath.Replace(order.ToString(),Guid.NewGuid().ToString()))).StatusCode);
+        (await device.PostAsJsonAsync(path+"/steps/"+step+"/entries",new{action="finish",revision=2})).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await Upload(png,photoPath)).StatusCode);
+    }
+
     [Theory]
     [InlineData("teste", "order", true)]
     [InlineData("teste", "doc", true)]
@@ -334,6 +408,24 @@ public sealed class TankFlowTests : IDisposable
         reader.DefaultRequestHeaders.Add("X-TankFlow-Session", (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.GetAsync("/api/admin/backup-settings")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await reader.PutAsJsonAsync("/api/admin/backup-settings", new { dailyAt = "", mirrorFolder = "" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task MobileTimelineJoinsActualMaterialWeldingInspectionAndDocumentation()
+    {
+        await Login(); var id=await CreateOrder();
+        await Post($"/api/production-orders/{id}/materials", new { materialLotId=Guid.NewGuid(),heatNumber="L-101",quantity=2 });
+        await Post("/api/custom-records/order-welder",new {id=Guid.NewGuid(),parentId=id,welderName="Soldador de teste"});
+        await Post("/api/inspections",new {productionOrderId=id,inspectionType="Visual",passed=true,inspectorId="Inspetor responsável"});
+        using var form=new MultipartFormDataContent();
+        form.Add(new ByteArrayContent("Desenho de teste"u8.ToArray()),"file","desenho.txt");
+        (await _client.PostAsync($"/api/attachments/databook-docs/{id}/desenho",form)).EnsureSuccessStatusCode();
+        var rows=(await GetJson($"/api/production-orders/{id}/floor")).GetProperty("timeline").EnumerateArray().ToArray();
+        foreach(var name in new[]{"Material liberado","Soldagem registrada/atualizada","Inspeção · Passed","Documento anexado","OP aberta"}){
+            var entry=Assert.Single(rows,e=>e.GetProperty("title").GetString()==name);
+            Assert.Equal("teste",entry.GetProperty("actor").GetString());
+            Assert.True(entry.GetProperty("at").GetDateTime()>DateTime.UtcNow.AddMinutes(-5));
+        }
     }
 
     [Fact]

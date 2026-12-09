@@ -68,6 +68,8 @@ public class TankFlowDbContext : DbContext, IApplicationDbContext
                 mi.ToTable("MaterialIssues");
                 mi.WithOwner().HasForeignKey("ProductionOrderId");
                 mi.HasKey("Id");
+                // MaterialIssue receives its permanent ID in the domain, before EF tracks it.
+                mi.Property(x => x.Id).ValueGeneratedNever();
                 mi.Property(m => m.HeatNumber).HasMaxLength(50).IsRequired();
             });
         });
